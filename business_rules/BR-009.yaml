@@ -1,0 +1,18 @@
+id: BR-009
+title: Show business names, not surrogate keys
+version: 1.0.0
+status: draft
+owner: Claims data governance (to be named)
+rule: 'Breakdowns must show readable names: join the fact to its dimension on the *_sk column and select the name
+  column (adjuster: gold.claims_dim_user.user_name via assigned_user_sk; group: claims_dim_group.group_name; policy:
+  claims_dim_policy.policy_number; catastrophe: claims_dim_catastrophe.catastrophe_name). Never show *_sk values to
+  users. Exclude the -1 unknown member unless the user asks for unassigned items. For "right now" or "currently", use
+  today''s date as @as_of.'
+keywords:
+- breakdown
+- by adjuster
+- by group
+- names
+- surrogate key
+- join dimension
+- top adjusters

@@ -1,5 +1,7 @@
-# Owners approve pull requests for their area (names to be confirmed).
-/kpis/            @claims-kpi-owners
-/business_rules/  @claims-data-governance
-/metrics/         @claims-data-architects
-/glossary/        @claims-kpi-owners
+# Owners review pull requests for their area. Replace with the named SMEs or teams when confirmed.
+/kpis/            @slysik-exa
+/business_rules/  @slysik-exa
+/metrics/         @slysik-exa
+/glossary/        @slysik-exa
+/scripts/         @slysik-exa
+/.github/         @slysik-exa

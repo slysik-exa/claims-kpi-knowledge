@@ -1,0 +1,4 @@
+PyYAML>=6.0
+azure-identity>=1.27
+azure-search-documents>=12.1
+openai>=1.60

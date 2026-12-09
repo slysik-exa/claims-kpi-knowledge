@@ -1,0 +1,21 @@
+name: Validate KPI knowledge
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install PyYAML
+      - name: Validate YAML (schema, ids, versions, rule references, gold-only SQL)
+        run: python scripts/kpi_index.py validate

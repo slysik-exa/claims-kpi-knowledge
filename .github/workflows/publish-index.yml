@@ -1,0 +1,42 @@
+name: Publish KPI knowledge to Azure AI Search
+
+# The search index is a read copy of this repo. It is rebuilt from main on every merge that changes the knowledge.
+on:
+  push:
+    branches: [main]
+    paths: ["kpis/**", "business_rules/**", "metrics/**", "glossary/**", "scripts/**", ".github/workflows/publish-index.yml"]
+  workflow_dispatch:
+
+permissions:
+  id-token: write      # OIDC sign-in to Azure; no secrets stored in GitHub
+  contents: read
+
+concurrency:
+  group: publish-index
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: kpi-index
+    env:
+      SEARCH_ENDPOINT: ${{ vars.SEARCH_ENDPOINT }}
+      SEARCH_INDEX: ${{ vars.SEARCH_INDEX }}
+      AOAI_ENDPOINT: ${{ vars.AOAI_ENDPOINT }}
+      EMBEDDING_DEPLOYMENT: ${{ vars.EMBEDDING_DEPLOYMENT }}
+      EMBEDDING_DIMENSIONS: "1536"
+      PUBLISH_STATUSES: ${{ vars.PUBLISH_STATUSES }}
+      SOURCE_REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r scripts/requirements.txt
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Validate, embed and publish main
+        run: python scripts/kpi_index.py publish

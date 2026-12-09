@@ -1,0 +1,106 @@
+id: STAR-CLAIMS
+title: Gold claims star schema
+version: 1.0.0
+status: draft
+schema: gold
+description: 'Claims star built only from silver.canonical_claim. Fact grain: one row per claim. Date columns are
+  datetime2; *_date_key columns join to claims_dim_date.date_key.'
+tables:
+- name: gold.claims_fact_claim
+  role: fact
+  grain: one row per claim
+  columns:
+    claim_sk: FK to claims_dim_claim
+    policy_sk: FK to claims_dim_policy
+    insured_party_sk: FK to claims_dim_party (insured)
+    claimant_party_sk: FK to claims_dim_party (claimant)
+    assigned_user_sk: FK to claims_dim_user (adjuster); -1 = unassigned
+    assigned_group_sk: FK to claims_dim_group (handling group)
+    catastrophe_sk: FK to claims_dim_catastrophe; -1 = none
+    loss_location_sk: FK to claims_dim_loss_location
+    loss_profile_sk: FK to claims_dim_loss_profile (cause, type, LOB, state)
+    loss_date_key / reported_date_key / close_date_key / reopen_date_key: int yyyymmdd keys to claims_dim_date
+    loss_date: datetime2, date of loss
+    reported_date: datetime2, date the claim was reported (FNOL)
+    close_date: datetime2, NULL while open
+    reopen_date: datetime2, NULL if never reopened
+    claim_count: always 1
+    is_closed: bit, current state only (not point-in-time)
+    is_reopened: bit
+    coverage_in_question: bit, candidate rule for pending
+    days_to_close: int, reported to close; NULL while open
+    report_lag_days: int, loss to report
+- name: gold.claims_dim_claim
+  role: dimension
+  columns:
+    claim_sk: PK
+    claim_number: business claim number
+    description: free text
+    source_system: e.g. ClaimCenter
+- name: gold.claims_dim_policy
+  role: dimension
+  columns:
+    policy_sk: PK
+    policy_number: policy number
+    policy_effective_date: date
+    policy_expiration_date: date
+- name: gold.claims_dim_user
+  role: dimension (adjusters)
+  columns:
+    user_sk: PK; -1 unknown
+    user_name: adjuster name
+- name: gold.claims_dim_group
+  role: dimension
+  columns:
+    group_sk: PK
+    group_name: handling group
+- name: gold.claims_dim_party
+  role: dimension (insured and claimant)
+  columns:
+    party_sk: PK
+    party_name: name
+- name: gold.claims_dim_catastrophe
+  role: dimension
+  columns:
+    catastrophe_sk: PK; -1 none
+    catastrophe_name: event name
+- name: gold.claims_dim_loss_location
+  role: dimension
+  columns:
+    loss_location_sk: PK
+    city: ''
+    county: ''
+    state_code: int code
+    postal_code: ''
+- name: gold.claims_dim_loss_profile
+  role: junk dimension
+  columns:
+    loss_profile_sk: PK
+    loss_cause_code: int code
+    loss_type_code: int code
+    lob_code: line of business code
+    state_code: int
+    profile_label: readable combination
+- name: gold.claims_dim_date
+  role: 'date dimension (role-playing: loss, reported, close, reopen)'
+  columns:
+    date_key: int yyyymmdd
+    full_date: date
+    year: ''
+    quarter_no: ''
+    quarter_label: e.g. Q3 2025
+    month_no: ''
+    month_name: ''
+    year_month: e.g. 2025-07
+    month_start: ''
+    month_end: ''
+- name: gold.claims_mv_kpi_period
+  role: certified metric view
+  columns:
+    period_grain: month | quarter | year
+    period_label: ''
+    period_start: ''
+    period_end: ''
+    as_of_date: last day of the period
+    total_claims ... avg_adjuster_caseload: one column per KPI
+data_coverage: 'Synthetic prototype data: 100 claims reported 2024-01-21 to 2026-11-01.'

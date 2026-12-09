@@ -1,0 +1,12 @@
+id: BR-003
+title: Inventory KPIs for a period use the last day
+version: 1.0.0
+status: draft
+owner: Claims data governance (to be named)
+rule: 'When an as-of KPI (open, pending, aged %, caseload) is asked for a month, quarter or year, measure it at
+  the last day of that period: @as_of = period_end minus one day. End of Q2 2026 = 2026-06-30.'
+keywords:
+- end of quarter
+- end of month
+- inventory
+- snapshot

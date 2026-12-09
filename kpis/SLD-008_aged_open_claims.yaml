@@ -1,0 +1,31 @@
+id: SLD-008
+name: Aged Open Claims %
+version: 1.0.0
+status: draft
+subject_area: claims
+owner: Claims Operations SME (to be named)
+kind: as_of
+unit: percent
+definition: Share of open claims open more than 365 days since report.
+formula: count(open claims with DATEDIFF(day, reported_date, as_of) > 365) / Open Claims(as_of) x 100
+synonyms:
+- aged claims
+- aging inventory
+- claims older than a year
+- stale claims
+business_rules:
+- BR-002
+- BR-003
+- BR-006
+parameters:
+- as_of
+sql_reference: |
+  SELECT SUM(CASE WHEN DATEDIFF(DAY, reported_date, @as_of) > 365 THEN 1 ELSE 0 END) * 100.0
+       / NULLIF(COUNT(*), 0) AS aged_open_claims_pct
+  FROM gold.claims_fact_claim
+  WHERE reported_date <= @as_of AND (close_date IS NULL OR close_date > @as_of);
+certified:
+  object: gold.claims_fn_kpi_as_of
+  column: aged_open_claims_pct
+  metric_view: gold.claims_mv_kpi_period
+  dax_measure: Aged Open Claims %

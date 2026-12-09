@@ -1,0 +1,14 @@
+id: BR-004
+title: Unknown members use key -1
+version: 1.0.0
+status: draft
+owner: Claims data governance (to be named)
+rule: Every dimension has an unknown member with surrogate key -1. assigned_user_sk = -1 means no adjuster is assigned;
+  exclude it from adjuster counts and caseload. Join facts to dimensions with INNER JOIN on the *_sk column; the
+  -1 member exists so no rows are lost.
+keywords:
+- unknown
+- unassigned
+- '-1'
+- join
+- adjuster

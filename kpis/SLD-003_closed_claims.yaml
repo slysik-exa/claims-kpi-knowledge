@@ -1,0 +1,30 @@
+id: SLD-003
+name: Closed Claims
+version: 1.0.0
+status: draft
+subject_area: claims
+owner: Claims Operations SME (to be named)
+kind: period
+unit: count
+definition: Claims closed in the period.
+formula: count of claims with close_date in [period_start, period_end)
+synonyms:
+- claims closed
+- closures
+- settled claims count
+- claims finalized
+business_rules:
+- BR-001
+- BR-005
+parameters:
+- period_start
+- period_end
+sql_reference: |
+  SELECT COUNT(*) AS closed_claims
+  FROM gold.claims_fact_claim
+  WHERE close_date >= @period_start AND close_date < @period_end;
+certified:
+  object: gold.claims_fn_kpi_period
+  column: closed_claims
+  metric_view: gold.claims_mv_kpi_period
+  dax_measure: Closed Claims

@@ -1,0 +1,31 @@
+id: SLD-001
+name: Total Claims
+version: 1.0.0
+status: draft
+subject_area: claims
+owner: Claims Operations SME (to be named)
+kind: period
+unit: count
+definition: Claims reported in the period.
+formula: count of claims with reported_date in [period_start, period_end)
+synonyms:
+- new claims
+- claims reported
+- claim volume
+- FNOL count
+- incoming claims
+business_rules:
+- BR-001
+- BR-005
+parameters:
+- period_start
+- period_end
+sql_reference: |
+  SELECT COUNT(*) AS total_claims
+  FROM gold.claims_fact_claim
+  WHERE reported_date >= @period_start AND reported_date < @period_end;
+certified:
+  object: gold.claims_fn_kpi_period
+  column: total_claims
+  metric_view: gold.claims_mv_kpi_period
+  dax_measure: Total Claims

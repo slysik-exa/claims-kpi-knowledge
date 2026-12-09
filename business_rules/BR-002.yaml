@@ -1,0 +1,14 @@
+id: BR-002
+title: Open claim at an as-of date
+version: 1.0.0
+status: draft
+owner: Claims data governance (to be named)
+rule: 'A claim is open at @as_of when reported_date <= @as_of AND (close_date IS NULL OR close_date > @as_of). A
+  NULL close_date means still open, not missing data. Do not use is_closed for point-in-time questions: it reflects
+  today, not the as-of date. @as_of is a DATETIME2 at 00:00 of the as-of date (the certified convention).'
+keywords:
+- open
+- as of
+- point in time
+- inventory
+- is_closed

@@ -1,0 +1,15 @@
+id: BR-008
+title: SQL may read only the gold claims star
+version: 1.0.0
+status: draft
+owner: Claims data governance (to be named)
+rule: 'Generated SQL is one read-only T-SQL SELECT (a WITH clause is allowed) that reads only gold.claims_* objects.
+  Never read bronze, silver, metadata, sys or INFORMATION_SCHEMA. Use T-SQL syntax (TOP, not LIMIT; DATEFROMPARTS,
+  DATEADD). Use literal dates in ''YYYY-MM-DD'' form or declare nothing: replace @period_start, @period_end and
+  @as_of with literals.'
+keywords:
+- sql
+- t-sql
+- allowlist
+- read only
+- security

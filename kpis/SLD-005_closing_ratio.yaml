@@ -1,0 +1,32 @@
+id: SLD-005
+name: Closing Ratio
+version: 1.0.0
+status: draft
+subject_area: claims
+owner: Claims Operations SME (to be named)
+kind: period
+unit: percent
+definition: Claims closed versus new and reopened claims in the period. Above 100% the backlog shrinks.
+formula: Closed(P) / (New(P) + Reopened(P)) x 100
+synonyms:
+- closure ratio
+- closing rate
+- clearance ratio
+- backlog burn rate
+business_rules:
+- BR-001
+- BR-006
+parameters:
+- period_start
+- period_end
+sql_reference: |
+  SELECT SUM(CASE WHEN close_date  >= @period_start AND close_date  < @period_end THEN 1 ELSE 0 END) * 100.0
+       / NULLIF(SUM(CASE WHEN reported_date >= @period_start AND reported_date < @period_end THEN 1 ELSE 0 END)
+              + SUM(CASE WHEN reopen_date >= @period_start AND reopen_date < @period_end THEN 1 ELSE 0 END), 0)
+         AS closing_ratio_pct
+  FROM gold.claims_fact_claim;
+certified:
+  object: gold.claims_fn_kpi_period
+  column: closing_ratio_pct
+  metric_view: gold.claims_mv_kpi_period
+  dax_measure: Closing Ratio %

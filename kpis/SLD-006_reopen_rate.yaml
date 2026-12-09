@@ -1,0 +1,30 @@
+id: SLD-006
+name: Reopen Rate
+version: 1.0.0
+status: draft
+subject_area: claims
+owner: Claims Operations SME (to be named)
+kind: period
+unit: percent
+definition: Claims reopened in the period as a share of claims closed in the period.
+formula: Reopened(P) / Closed(P) x 100
+synonyms:
+- reopened claims rate
+- reopen percentage
+- claims reopened
+business_rules:
+- BR-001
+- BR-006
+parameters:
+- period_start
+- period_end
+sql_reference: |
+  SELECT SUM(CASE WHEN reopen_date >= @period_start AND reopen_date < @period_end THEN 1 ELSE 0 END) * 100.0
+       / NULLIF(SUM(CASE WHEN close_date >= @period_start AND close_date < @period_end THEN 1 ELSE 0 END), 0)
+         AS reopen_rate_pct
+  FROM gold.claims_fact_claim;
+certified:
+  object: gold.claims_fn_kpi_period
+  column: reopen_rate_pct
+  metric_view: gold.claims_mv_kpi_period
+  dax_measure: Reopen Rate %

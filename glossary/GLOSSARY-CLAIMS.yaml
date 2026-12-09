@@ -1,0 +1,23 @@
+id: GLOSSARY-CLAIMS
+title: Claims business glossary
+version: 1.0.0
+status: draft
+terms:
+- term: Claim
+  meaning: A request for payment under a policy after a loss. One row in gold.claims_fact_claim.
+- term: FNOL / reported date
+  meaning: 'First notice of loss: when the insurer learned of the claim (reported_date).'
+- term: Loss date
+  meaning: When the loss event happened (loss_date). Report lag = days from loss to report.
+- term: Adjuster
+  meaning: Claims handler assigned to a claim (claims_dim_user via assigned_user_sk).
+- term: Caseload
+  meaning: Open claims per adjuster (SLD-009).
+- term: Backlog / inventory
+  meaning: Claims open at a point in time (SLD-002).
+- term: Reopened claim
+  meaning: A closed claim opened again; reopen_date holds the latest reopen.
+- term: Catastrophe (CAT)
+  meaning: A named event grouping many claims (claims_dim_catastrophe).
+- term: LOB
+  meaning: Line of business, stored as lob_code on claims_dim_loss_profile (codes only, no labels yet).

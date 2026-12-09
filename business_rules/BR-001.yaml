@@ -1,0 +1,15 @@
+id: BR-001
+title: Periods are half-open
+version: 1.0.0
+status: draft
+owner: Claims data governance (to be named)
+rule: 'A period runs from period_start (included) to period_end (excluded): date >= @period_start AND date < @period_end.
+  Never use BETWEEN for periods. Month March 2026 = 2026-03-01 to 2026-04-01. Quarter Q3 2025 = 2025-07-01 to 2025-10-01.
+  Year 2025 = 2025-01-01 to 2026-01-01.'
+keywords:
+- period
+- date range
+- between
+- quarter
+- month
+- year

@@ -1,0 +1,12 @@
+id: BR-005
+title: Grain and active rows
+version: 1.0.0
+status: draft
+owner: Claims data governance (to be named)
+rule: gold.claims_fact_claim has one row per claim (claim_count = 1). Retired source rows are already removed in
+  silver, so do not filter on a retired flag in gold. Count claims with COUNT(*) on the fact.
+keywords:
+- grain
+- one row per claim
+- retired
+- count

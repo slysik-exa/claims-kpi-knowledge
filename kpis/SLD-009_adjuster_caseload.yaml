@@ -1,0 +1,31 @@
+id: SLD-009
+name: Average Adjuster Caseload
+version: 1.0.0
+status: draft
+subject_area: claims
+owner: Claims Operations SME (to be named)
+kind: as_of
+unit: claims per adjuster
+definition: Open claims with an assigned adjuster divided by the number of distinct adjusters holding them.
+formula: count(open claims, assigned_user_sk <> -1) / distinct count(assigned_user_sk <> -1)
+synonyms:
+- caseload
+- claims per adjuster
+- adjuster workload
+- handler load
+business_rules:
+- BR-002
+- BR-003
+- BR-004
+parameters:
+- as_of
+sql_reference: |
+  SELECT COUNT(*) * 1.0 / NULLIF(COUNT(DISTINCT assigned_user_sk), 0) AS avg_adjuster_caseload
+  FROM gold.claims_fact_claim
+  WHERE reported_date <= @as_of AND (close_date IS NULL OR close_date > @as_of)
+    AND assigned_user_sk <> -1;
+certified:
+  object: gold.claims_fn_kpi_as_of
+  column: avg_adjuster_caseload
+  metric_view: gold.claims_mv_kpi_period
+  dax_measure: Avg Adjuster Caseload

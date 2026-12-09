@@ -1,0 +1,13 @@
+id: BR-006
+title: Ratios and percentages
+version: 1.0.0
+status: draft
+owner: Claims data governance (to be named)
+rule: Percent KPIs multiply by 100.0 and divide with NULLIF(denominator, 0), so an empty denominator returns NULL,
+  not an error or zero. Do not round in SQL; the answer rounds for display.
+keywords:
+- ratio
+- percent
+- rate
+- divide by zero
+- nullif

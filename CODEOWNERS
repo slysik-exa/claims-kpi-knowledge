@@ -1,0 +1,5 @@
+# Owners approve pull requests for their area (names to be confirmed).
+/kpis/            @claims-kpi-owners
+/business_rules/  @claims-data-governance
+/metrics/         @claims-data-architects
+/glossary/        @claims-kpi-owners

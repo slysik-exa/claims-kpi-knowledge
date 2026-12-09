@@ -1,0 +1,14 @@
+id: BR-007
+title: Days to close is a median
+version: 1.0.0
+status: draft
+owner: Claims data governance (to be named)
+rule: Days to close is the median (PERCENTILE_CONT(0.5), continuous) of days_to_close over claims closed in the
+  period, not the average. If the user asks for the average, give the median KPI and say that the governed KPI is
+  a median.
+keywords:
+- median
+- average
+- mean
+- cycle time
+- percentile

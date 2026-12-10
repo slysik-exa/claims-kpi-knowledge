@@ -1,0 +1,36 @@
+id: SLD-015
+name: Notepad Activities
+version: 0.1.0
+status: draft
+subject_area: claims
+owner: Claims Operations SME (to be named)
+kind: period
+unit: count
+definition: Notes written on claims in the period.
+formula: "count of notes with authoring_date in [period_start, period_end)"
+synonyms:
+- notes written
+- claim notes
+- notepad entries
+- adjuster notes
+business_rules:
+- BR-001
+- BR-005
+- BR-012
+parameters:
+- period_start
+- period_end
+dimensions:
+- month
+- author
+source: Slide_KPIs_Final_17.xlsx (client KPI list, final 17)
+sql_reference: |
+  SELECT COUNT(*) AS notes_written
+  FROM gold.claims_fact_note n
+  WHERE n.authoring_date >= @period_start AND n.authoring_date < @period_end;
+certified:
+  object: gold.claims_fn_kpi_period
+  column: notes_written
+  metric_view: gold.claims_mv_kpi_period
+  dax_measure: Notes Written
+open_question: "Gold table gold.claims_fact_note is not built yet; this KPI cannot be answered until the star is extended and gold.claims_fn_kpi_period has the column notes_written."

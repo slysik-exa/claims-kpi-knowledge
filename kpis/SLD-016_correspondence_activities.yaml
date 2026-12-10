@@ -1,0 +1,37 @@
+id: SLD-016
+name: Correspondence Activities
+version: 0.1.0
+status: draft
+subject_area: claims
+owner: Claims Operations SME (to be named)
+kind: period
+unit: count
+definition: Documents created on claims in the period, excluding obsolete documents.
+formula: "count of documents with created_date in [period_start, period_end) AND is_obsolete = 0"
+synonyms:
+- correspondence
+- documents created
+- letters sent and received
+- claim documents
+business_rules:
+- BR-001
+- BR-005
+- BR-012
+parameters:
+- period_start
+- period_end
+dimensions:
+- month
+- direction (inbound vs outbound)
+source: Slide_KPIs_Final_17.xlsx (client KPI list, final 17)
+sql_reference: |
+  SELECT COUNT(*) AS documents_created
+  FROM gold.claims_fact_document d
+  WHERE d.is_obsolete = 0
+    AND d.created_date >= @period_start AND d.created_date < @period_end;
+certified:
+  object: gold.claims_fn_kpi_period
+  column: documents_created
+  metric_view: gold.claims_mv_kpi_period
+  dax_measure: Documents Created
+open_question: "Gold table gold.claims_fact_document is not built yet; this KPI cannot be answered until the star is extended and gold.claims_fn_kpi_period has the column documents_created."

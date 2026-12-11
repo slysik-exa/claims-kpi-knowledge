@@ -3,6 +3,8 @@
 It teaches an LLM to design and build an ACORD-aligned star schema (facts, dimensions, measures, metric view) from
 canonical silver tables, using only governed YAML knowledge. Start with `SKILL.md`.
 
+New to it? Follow [RUNBOOK.md](RUNBOOK.md): step by step, with a check after each step.
+
 ## Claude (claude.ai or the Claude desktop app)
 
 Settings > Capabilities > Skills > upload this zip as it is. Then ask, for example:

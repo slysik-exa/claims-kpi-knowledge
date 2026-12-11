@@ -172,6 +172,10 @@ def _shape_errors(path: str, d: dict) -> list[str]:
         never_empty = k in ("readiness", "grain_source", "unknown_member", "requires", "certified", "acord")
         if k in d and (d[k] is not None or never_empty) and not isinstance(d[k], t):
             out.append(f"{path}: {k} must be a {t.__name__}")
+    for k in ("synonyms", "keywords"):
+        if isinstance(d.get(k), list) and not all(isinstance(x, str) for x in d[k]):
+            bad = [x for x in d[k] if not isinstance(x, str)]
+            out.append(f"{path}: every {k} entry must be text; quote {', '.join(map(repr, bad))} in the YAML")
     for k in ("columns", "attributes", "dimensions", "measures", "milestones", "lists", "business_processes"):
         if k == "dimensions" and path.startswith("reference_designs/"):
             continue  # a list of DIM ids there
@@ -508,6 +512,7 @@ def build_documents(meta: dict, files: dict[str, dict]) -> list[dict]:
                    source_url=f"{meta['repo_url']}/blob/{meta['commit']}/{path}" if meta["repo_url"] else "")
         for k, v in (("synonyms", []), ("sql_reference", ""), ("kind", ""), ("unit", "")):
             doc.setdefault(k, v)
+        doc["synonyms"] = [str(x) for x in doc["synonyms"] if x is not None]   # the index field is text only
         doc.setdefault("embed_text", f"{doc['title']}. {doc['content']}")
         docs.append(doc)
 

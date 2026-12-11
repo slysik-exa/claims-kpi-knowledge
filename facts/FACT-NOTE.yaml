@@ -1,0 +1,35 @@
+id: FACT-NOTE
+title: Claim note fact
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+subject_area: claims
+gold_name: claims_fact_note
+business_process: Claim note writing
+fact_type: transaction
+grain: one row per note
+grain_source: {entity: CE-CLAIM-NOTE, key: claim_note_key}
+readiness:
+  state: ready
+  checked_at: '2026-12-10'
+  blockers: []
+dimensions:
+- {dimension: DIM-CLAIM, fk: claim_sk, source: CE-CLAIM-NOTE.claim_key, join: inner, required: true, profile: 100/100}
+- {dimension: DIM-USER, role: note_author, fk: author_user_sk, source: CE-CLAIM-NOTE.author_user_key, join: left_unknown, profile: 100/100}
+- {dimension: DIM-EXPOSURE, fk: exposure_sk, source: CE-CLAIM-NOTE.claim_exposure_key, join: left_unknown, profile: 0/100}
+- {dimension: DIM-MATTER, fk: matter_sk, source: CE-CLAIM-NOTE.claim_matter_key, join: left_unknown, profile: 0/100}
+- {dimension: DIM-DATE, role: authoring, fk: authoring_date_key, source: CE-CLAIM-NOTE.authoring_timestamp}
+measures:
+- {name: note_count, expression: 1 on every row, source_columns: [], additivity: additive, type: int, unit: count}
+derived_columns:
+- {name: authoring_date, type: datetime2(3), expression: authoring_timestamp}
+- {name: is_confidential, type: bit, expression: CE-CLAIM-NOTE.is_confidential}
+excluded:
+- {columns: [subject, body], reason: 'free text with personal data (DR-009)'}
+acceptance:
+- {check: row_count, expect: fact rows equal CE-CLAIM-NOTE rows}
+- {check: unique_key, expect: grain key unique}
+- {check: anchor, expect: no row with claim_sk = -1}
+- {check: orphans, expect: rows mapped to -1 reported per foreign key}
+unlocks_kpis: []
+unlocks_kpis_planned: [SLD-015]

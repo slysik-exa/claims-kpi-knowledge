@@ -1,10 +1,12 @@
-name: Publish KPI knowledge to Azure AI Search
+name: Publish KPI and star-building knowledge to Azure AI Search
 
 # The search index is a read copy of this repo. It is rebuilt from main on every merge that changes the knowledge.
 on:
   push:
     branches: [main]
-    paths: ["kpis/**", "business_rules/**", "metrics/**", "glossary/**", "scripts/**", ".github/workflows/publish-index.yml"]
+    paths: ["kpis/**", "business_rules/**", "metrics/**", "glossary/**", "subject_areas/**", "canonical/**", "code_lists/**",
+            "dimensions/**", "facts/**", "metric_views/**", "build_rules/**", "platforms/**", "reference_designs/**",
+            "scripts/**", ".github/workflows/publish-index.yml"]
   workflow_dispatch:
 
 permissions:
@@ -22,6 +24,7 @@ jobs:
     env:
       SEARCH_ENDPOINT: ${{ vars.SEARCH_ENDPOINT }}
       SEARCH_INDEX: ${{ vars.SEARCH_INDEX }}
+      STAR_SEARCH_INDEX: ${{ vars.STAR_SEARCH_INDEX }}   # empty -> claims-star-knowledge
       AOAI_ENDPOINT: ${{ vars.AOAI_ENDPOINT }}
       EMBEDDING_DEPLOYMENT: ${{ vars.EMBEDDING_DEPLOYMENT }}
       EMBEDDING_DIMENSIONS: "1536"

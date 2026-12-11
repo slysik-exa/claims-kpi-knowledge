@@ -1,0 +1,13 @@
+# Template: build rule. Copy to build_rules/DR-NNN_<slug>.yaml. One rule per file, with a check that can be tested.
+id: DR-NNN
+title: <rule in one line>
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+severity: must                  # must | should
+applies_to: [fact]              # fact | dimension | measure | metric_view | canonical_entity | kpi
+rule: >-
+  <what the builder must do, and what it must never do>
+check: <how a reviewer or the validator can tell the rule is met>
+rationale: <what goes wrong without it>
+keywords: [<search words>]

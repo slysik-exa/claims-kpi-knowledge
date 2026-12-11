@@ -1,0 +1,96 @@
+id: FACT-FINANCIAL-TRANSACTION
+title: Claim financial transaction fact
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+subject_area: claims
+gold_name: claims_fact_financial_transaction
+business_process: Reserving, paying and recovering on claims
+fact_type: transaction
+grain: one row per financial transaction line
+grain_source: {entity: CE-CLAIM-FINANCIAL-TRANSACTION-LINE, key: claim_financial_transaction_line_key}
+source_path: line -> CE-CLAIM-FINANCIAL-TRANSACTION (claim, exposure, booking date) -> CE-CLAIM-FINANCIAL-TRANSACTION-SET (kind)
+readiness:
+  state: blocked
+  checked_at: '2026-12-10'
+  blockers:
+  - CE-CLAIM-FINANCIAL-TRANSACTION-LINE.claim_financial_transaction_key joins 0 of 100 transactions, so no line reaches a claim.
+  - The transaction kind (reserve, payment, recovery) is CE-CLAIM-FINANCIAL-TRANSACTION-SET.subtype_code, whose labels are
+    missing (CL-CLAIMS.subtype); amounts cannot be split or signed without it.
+  - No currency on the transaction or line; transaction_amount cannot be summed across currencies.
+dimensions:
+- {dimension: DIM-CLAIM, fk: claim_sk, source: CE-CLAIM-FINANCIAL-TRANSACTION.claim_key, join: inner, required: true,
+   profile: 0/100, profile_note: 'worst hop: line to transaction 0/100; transaction to claim 100/100'}
+- {dimension: DIM-POLICY, fk: policy_sk, source: CE-CLAIM.policy_key via the claim, join: left_unknown}
+- {dimension: DIM-COVERAGE, fk: coverage_sk, source: CE-CLAIM-EXPOSURE.coverage_key via the exposure, join: left_unknown,
+   profile: 0/100, profile_note: transaction to exposure 0/100}
+- {dimension: DIM-EXPOSURE, fk: exposure_sk, source: CE-CLAIM-FINANCIAL-TRANSACTION.claim_exposure_key, join: left_unknown,
+   profile: 0/100}
+- {dimension: DIM-FINANCIAL-PROFILE, fk: financial_profile_sk, source: set subtype, transaction status, payment type, cost type,
+   cost category and line category codes, join: left_unknown}
+- {dimension: DIM-USER, role: requesting_user, fk: requesting_user_sk, source: CE-CLAIM-FINANCIAL-TRANSACTION-SET.requesting_user_key,
+   join: left_unknown, profile: 100/100}
+- {dimension: DIM-DATE, role: booking, fk: booking_date_key, source: CE-CLAIM-FINANCIAL-TRANSACTION.booking_timestamp}
+degenerate_dimensions:
+- {name: claim_financial_transaction_key, source: CE-CLAIM-FINANCIAL-TRANSACTION.claim_financial_transaction_key}
+measures:
+- name: reporting_amount
+  expression: line reporting_amount, signed by kind (payments and reserves positive, recoveries negative; to confirm)
+  source_columns: [CE-CLAIM-FINANCIAL-TRANSACTION-LINE.reporting_amount]
+  additivity: non_additive
+  aggregate_with: sum only within one transaction kind (reserve, payment or recovery); summing across kinds is meaningless
+  confirmed: false
+  type: decimal(18,2)
+  unit: reporting currency
+  sign: all silver amounts are positive (min 63.46); the sign must come from the kind
+- name: transaction_amount
+  expression: line transaction_amount
+  source_columns: [CE-CLAIM-FINANCIAL-TRANSACTION-LINE.transaction_amount]
+  additivity: non_additive
+  aggregate_with: sum only within one transaction currency
+  type: decimal(18,2)
+  unit: transaction currency
+- name: paid_amount
+  expression: reporting_amount where kind = payment
+  source_columns: [CE-CLAIM-FINANCIAL-TRANSACTION-LINE.reporting_amount, CE-CLAIM-FINANCIAL-TRANSACTION-SET.subtype_code]
+  additivity: additive
+  confirmed: false
+  type: decimal(18,2)
+  unit: reporting currency
+  state: blocked
+- name: reserve_change_amount
+  expression: reporting_amount where kind = reserve
+  source_columns: [CE-CLAIM-FINANCIAL-TRANSACTION-LINE.reporting_amount, CE-CLAIM-FINANCIAL-TRANSACTION-SET.subtype_code]
+  additivity: additive
+  confirmed: false
+  type: decimal(18,2)
+  unit: reporting currency
+  state: blocked
+- name: recovery_amount
+  expression: reporting_amount where kind = recovery
+  source_columns: [CE-CLAIM-FINANCIAL-TRANSACTION-LINE.reporting_amount, CE-CLAIM-FINANCIAL-TRANSACTION-SET.subtype_code]
+  additivity: additive
+  confirmed: false
+  type: decimal(18,2)
+  unit: reporting currency
+  state: blocked
+metric_view_measures:
+- {name: incurred_amount, formula: paid_amount + outstanding reserve - recovery_amount, note: defined in the metric view, never stored}
+derived_columns:
+- {name: is_on_account, type: bit, expression: CE-CLAIM-FINANCIAL-TRANSACTION.is_on_account}
+excluded:
+- {columns: [billing_account_name, billing_account_number, comments], reason: personal or free-text data (DR-009)}
+acceptance:
+- {check: row_count, expect: fact rows equal CE-CLAIM-FINANCIAL-TRANSACTION-LINE rows}
+- {check: unique_key, expect: claim_financial_transaction_line_key unique}
+- {check: reconcile, expect: 'sum(reporting_amount) per transaction equals the silver lines per transaction (per claim once the line join is fixed)'}
+- {check: anchor, expect: no row with claim_sk = -1}
+unlocks_kpis: []
+unlocks_kpis_planned: [paid, reserves, incurred, recoveries (no SLD ids yet)]
+known_gaps:
+- No transaction status filter is defined (voided, stopped, pending transactions); the finance SME must say which statuses count.
+- Reversals and offsets live in silver table claim_financial_transaction_offset, which has no canonical contract yet.
+- Whether reserve transactions are changes to the outstanding reserve or to total incurred is not confirmed.
+open_questions:
+- Sign convention and which subtype codes mean reserve, payment and recovery.
+- Which currency the reporting_amount is in.

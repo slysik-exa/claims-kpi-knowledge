@@ -19,6 +19,14 @@ business_rules:
 - BR-004
 parameters:
 - as_of
+requires:
+  fact: FACT-CLAIM
+  measures: []
+  dimensions: [DIM-USER]
+  date_roles: [reported, close]
+  columns: [reported_date, close_date, assigned_user_sk]
+  metric_view: MV-CLAIMS-KPI-PERIOD
+  note: 'As-of caseload uses the adjuster assigned today, not the one at the as-of date (no assignment history in silver; DR-011).'
 sql_reference: |
   SELECT COUNT(*) * 1.0 / NULLIF(COUNT(DISTINCT assigned_user_sk), 0) AS avg_adjuster_caseload
   FROM gold.claims_fact_claim

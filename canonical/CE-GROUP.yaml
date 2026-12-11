@@ -1,0 +1,123 @@
+# Canonical entity contract: what the Star Schema Builder may read from canonical silver.
+# Generated from the silver catalog on 2026-12-10, then reviewed. Edit by pull request; bump version on meaning changes.
+id: CE-GROUP
+title: Canonical group (handling unit)
+version: 0.1.0
+status: draft
+owner: Canonical SME (to be named)
+subject_area: claims
+entity: group
+silver_table: silver.dbo.group
+description: Claims handling groups or teams; each has a supervisor user.
+grain: one row per group
+business_key: group_key
+acord:
+  concept: Organization unit
+  fit: approximate
+  basis: analyst judgement; not checked against the ACORD model (licence unconfirmed)
+  reviewed: false
+  note: Draft fit. The ACORD licence is unconfirmed, so fit is stated as exact, approximate or missing and must be confirmed
+    by the canonical SME. Never describe this model as ACORD certified.
+profile:
+  profiled_at: '2026-12-10'
+  rows: 100
+  business_key_distinct: 100
+  note: Synthetic prototype data (100 rows per table). No NULL keys, dates or amounts.
+columns:
+- name: group_key
+  type: varchar
+  meaning: Canonical key of the group (handling unit).
+  role: business_key
+  classification: internal
+  gold:
+    use: dimension_attribute
+    target: claims_dim_group.group_key
+- name: group_id
+  type: varchar
+  meaning: Source system identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: group_public_id
+  type: varchar
+  meaning: Source public identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: group_name
+  type: varchar
+  meaning: Group name.
+  role: attribute
+  classification: internal
+  gold:
+    use: dimension_attribute
+    target: claims_dim_group.group_name
+- name: group_type_code
+  type: varchar
+  meaning: Group type (coded).
+  role: code
+  classification: internal
+  code_list: CL-CLAIMS.group_type
+  gold:
+    use: dimension_attribute
+    target: claims_dim_group.group_type_code
+- name: supervisor_user_key
+  type: varchar
+  meaning: User who supervises the group.
+  role: foreign_key
+  classification: internal
+  null_means: not set (maps to the -1 Unknown member)
+  gold:
+    use: candidate
+- name: supervisor_user_id
+  type: varchar
+  meaning: Source system identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: is_world_visible
+  type: bit
+  meaning: Source visibility flag.
+  role: flag
+  classification: internal
+  gold:
+    use: candidate
+- name: create_timestamp
+  type: datetime2
+  meaning: When the source row was created (audit).
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+- name: update_timestamp
+  type: datetime2
+  meaning: When the source row was last updated (audit).
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+- name: source_system
+  type: varchar
+  meaning: Source system the row came from (lineage), for example ClaimCenter.
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+- name: load_timestamp
+  type: datetime2
+  meaning: When the row was loaded into silver (audit).
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+relationships:
+- column: supervisor_user_key
+  references: CE-USER.user_key
+  cardinality: many_to_one
+  optional: true
+  profile:
+    matched: 100
+    set: 100

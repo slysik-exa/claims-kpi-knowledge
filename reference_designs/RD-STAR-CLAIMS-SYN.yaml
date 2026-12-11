@@ -1,0 +1,30 @@
+# Reference design: a reviewed, built example the Star Schema Builder can copy patterns from.
+id: RD-STAR-CLAIMS-SYN
+title: Claims gold star on Synapse serverless (built example)
+version: 0.1.0
+status: draft
+owner: claims-data-engineering
+subject_area: claims
+platform: PLATFORM-SYNAPSE-SERVERLESS
+repository: https://github.com/slysik-exa/claims-agent
+design_file: warehouse/synapse/claims_star.yaml
+metrics_file: warehouse/synapse/metrics.sql
+builder: warehouse/synapse/build_star.py
+facts: [FACT-CLAIM]
+dimensions: [DIM-DATE, DIM-CLAIM, DIM-POLICY, DIM-PARTY, DIM-USER, DIM-GROUP, DIM-CATASTROPHE, DIM-LOCATION, DIM-LOSS-PROFILE]
+metric_views: [MV-CLAIMS-KPI-PERIOD]
+patterns_to_copy:
+- Date dimension generated from the min and max silver dates, one row per day, plus a -1 row.
+- Dimensions use ROW_NUMBER over a deterministic order for the surrogate key, then UNION ALL the -1 Unknown row.
+- Facts LEFT JOIN each dimension on the business key and COALESCE(sk, -1); date keys are yyyymmdd INT, -1 when NULL.
+- Timestamps cast to DATETIME2(3) and kept next to the date keys.
+- Orphan checks per foreign key listed in the design and run after the build.
+- Metric layer as inline table-valued functions (period and as-of) plus one view that cross applies them per period.
+known_limits:
+- One fact only; the other processes in the bus matrix are drafts in facts/.
+- Personal data (party_name, user_name) is copied into gold; the PII decision is open (DR-009).
+- coverage_in_question is NULL; SLD-004 returns NULL.
+- Dimension SQL does not cast every column yet (DR-015); new SQL must.
+- The loss profile join compares codes with equality, so a claim with one NULL code maps to -1; new junk joins use
+  COALESCE(code, '(none)') on both sides.
+- The date dimension range comes from claim dates only; widen it before adding facts with other dates (DR-005).

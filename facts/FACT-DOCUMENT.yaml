@@ -1,0 +1,36 @@
+id: FACT-DOCUMENT
+title: Claim document fact
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+subject_area: claims
+gold_name: claims_fact_document
+business_process: Claim correspondence (documents in and out)
+fact_type: transaction
+grain: one row per document
+grain_source: {entity: CE-CLAIM-DOCUMENT, key: claim_document_key}
+readiness:
+  state: ready
+  checked_at: '2026-12-10'
+  blockers: []
+dimensions:
+- {dimension: DIM-CLAIM, fk: claim_sk, source: CE-CLAIM-DOCUMENT.claim_key, join: inner, required: true, profile: 100/100}
+- {dimension: DIM-DOCUMENT-PROFILE, fk: document_profile_sk, source: document_status_code, mime_type, is_inbound, join: left_unknown}
+- {dimension: DIM-EXPOSURE, fk: exposure_sk, source: CE-CLAIM-DOCUMENT.claim_exposure_key, join: left_unknown, profile: 0/100}
+- {dimension: DIM-MATTER, fk: matter_sk, source: CE-CLAIM-DOCUMENT.claim_matter_key, join: left_unknown, profile: 0/100}
+- {dimension: DIM-DATE, role: created, fk: created_date_key, source: CE-CLAIM-DOCUMENT.date_created_timestamp}
+measures:
+- {name: document_count, expression: 1 on every row, source_columns: [], additivity: additive, type: int, unit: count}
+derived_columns:
+- {name: created_date, type: datetime2(3), expression: date_created_timestamp}
+- {name: is_obsolete, type: bit, expression: CE-CLAIM-DOCUMENT.is_obsolete, meaning: 'obsolete documents are excluded from KPIs'}
+- {name: is_inbound, type: bit, expression: CE-CLAIM-DOCUMENT.is_inbound}
+excluded:
+- {columns: [document_name, description], reason: 'sensitive (DR-009)'}
+acceptance:
+- {check: row_count, expect: fact rows equal CE-CLAIM-DOCUMENT rows}
+- {check: unique_key, expect: grain key unique}
+- {check: anchor, expect: no row with claim_sk = -1}
+- {check: orphans, expect: rows mapped to -1 reported per foreign key}
+unlocks_kpis: []
+unlocks_kpis_planned: [SLD-016]

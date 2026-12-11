@@ -1,0 +1,30 @@
+id: DIM-LOSS-PROFILE
+title: Loss profile junk dimension (claim codes)
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+subject_area: claims
+gold_name: claims_dim_loss_profile
+build_state: built
+dimension_type: junk
+acord: {concept: Cause of loss / line of business codes, fit: approximate, basis: analyst judgement; not checked against the ACORD model (licence unconfirmed), reviewed: false}
+grain: one row per distinct combination of loss cause, loss type, line of business and state on CE-CLAIM
+business_key: [loss_cause_code, loss_type_code, line_of_business_code, state_province_code]
+surrogate_key: loss_profile_sk
+source_entities: [CE-CLAIM]
+scd_type: 1
+unknown_member: {key: -1, label_column: profile_label, label: (Unknown)}
+conformed: false
+attributes:
+- {name: loss_cause_code, source: CE-CLAIM.loss_cause_code, type: varchar, business_name: Cause of loss, code_list: CL-CLAIMS.loss_cause}
+- {name: loss_type_code, source: CE-CLAIM.loss_type_code, type: varchar, business_name: Loss type, code_list: CL-CLAIMS.loss_type}
+- {name: lob_code, source: CE-CLAIM.line_of_business_code, type: varchar, business_name: Line of business,
+   code_list: CL-CLAIMS.line_of_business}
+- {name: state_code, source: CE-CLAIM.state_province_code, type: varchar, business_name: Loss state, code_list: CL-CLAIMS.state_province}
+- {name: profile_label, source: derived, type: varchar(120), business_name: Loss profile, display: true,
+   note: 'codes only until CL-CLAIMS has labels; then cause / type / LOB / state labels (DR-010)'}
+build_note: >-
+  Build the combinations and join the fact on COALESCE(code, '(none)') on both sides, so one NULL code does not send the
+  whole claim to -1. Use a junk dimension only when distinct combinations are under 10 percent of fact rows; in the
+  synthetic data every combination is unique, so this dimension is effectively claim grain until real codes arrive.
+rules: [DR-010]

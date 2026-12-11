@@ -1,0 +1,167 @@
+# Canonical entity contract: what the Star Schema Builder may read from canonical silver.
+# Generated from the silver catalog on 2026-12-10, then reviewed. Edit by pull request; bump version on meaning changes.
+id: CE-LOCATION
+title: Canonical location
+version: 0.1.0
+status: draft
+owner: Canonical SME (to be named)
+subject_area: claims
+entity: location
+silver_table: silver.dbo.location
+description: Addresses, including the loss location of a claim. Street lines are personal data.
+grain: one row per location (address)
+business_key: location_key
+acord:
+  concept: Location / address
+  fit: approximate
+  basis: analyst judgement; not checked against the ACORD model (licence unconfirmed)
+  reviewed: false
+  note: Draft fit. The ACORD licence is unconfirmed, so fit is stated as exact, approximate or missing and must be confirmed
+    by the canonical SME. Never describe this model as ACORD certified.
+profile:
+  profiled_at: '2026-12-10'
+  rows: 100
+  business_key_distinct: 100
+  note: Synthetic prototype data (100 rows per table). No NULL keys, dates or amounts.
+columns:
+- name: location_key
+  type: varchar
+  meaning: Canonical key of the location.
+  role: business_key
+  classification: internal
+  gold:
+    use: dimension_attribute
+    target: claims_dim_loss_location.loss_location_key
+- name: location_id
+  type: varchar
+  meaning: Source system identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: location_public_id
+  type: varchar
+  meaning: Source public identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: address_line_1
+  type: varchar
+  meaning: Street address line 1.
+  role: attribute
+  classification: pii
+  gold:
+    use: exclude
+    reason: personal data (DR-009)
+- name: address_line_2
+  type: varchar
+  meaning: Street address line 2.
+  role: attribute
+  classification: pii
+  gold:
+    use: exclude
+    reason: personal data (DR-009)
+- name: address_line_3
+  type: varchar
+  meaning: Street address line 3.
+  role: attribute
+  classification: pii
+  gold:
+    use: exclude
+    reason: personal data (DR-009)
+- name: city
+  type: varchar
+  meaning: City.
+  role: attribute
+  classification: internal
+  gold:
+    use: dimension_attribute
+    target: claims_dim_loss_location.city
+- name: county
+  type: varchar
+  meaning: County.
+  role: attribute
+  classification: internal
+  gold:
+    use: dimension_attribute
+    target: claims_dim_loss_location.county
+- name: state_province_code
+  type: varchar
+  meaning: State or province (coded).
+  role: code
+  classification: internal
+  code_list: CL-CLAIMS.state_province
+  gold:
+    use: dimension_attribute
+    target: claims_dim_loss_location.state_code
+- name: postal_code
+  type: varchar
+  meaning: Postal code.
+  role: free_text
+  classification: sensitive
+  acord:
+    term: Postal code
+    fit: approximate
+    basis: analyst judgement; not checked against the ACORD model (licence unconfirmed)
+    reviewed: false
+  gold:
+    use: dimension_attribute
+    target: claims_dim_loss_location.postal_code
+  pii_decision:
+    status: open
+    keep_in_gold: true
+    decision: Kept as in the current star until the Trust Layer owner decides mask, tokenize or exclude (sensitive data)
+    approved_by: null
+- name: country_code
+  type: varchar
+  meaning: Country (coded).
+  role: code
+  classification: internal
+  code_list: CL-CLAIMS.country
+  gold:
+    use: dimension_attribute
+    target: claims_dim_loss_location.country_code
+- name: location_type_code
+  type: varchar
+  meaning: Location type (coded).
+  role: code
+  classification: internal
+  code_list: CL-CLAIMS.location_type
+  gold:
+    use: candidate
+- name: description
+  type: varchar
+  meaning: Free-text description.
+  role: free_text
+  classification: sensitive
+  gold:
+    use: exclude
+- name: create_timestamp
+  type: datetime2
+  meaning: When the source row was created (audit).
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+- name: update_timestamp
+  type: datetime2
+  meaning: When the source row was last updated (audit).
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+- name: source_system
+  type: varchar
+  meaning: Source system the row came from (lineage), for example ClaimCenter.
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+- name: load_timestamp
+  type: datetime2
+  meaning: When the row was loaded into silver (audit).
+  role: audit
+  classification: internal
+  gold:
+    use: exclude

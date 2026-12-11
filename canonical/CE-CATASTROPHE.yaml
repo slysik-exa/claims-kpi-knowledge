@@ -1,0 +1,176 @@
+# Canonical entity contract: what the Star Schema Builder may read from canonical silver.
+# Generated from the silver catalog on 2026-12-10, then reviewed. Edit by pull request; bump version on meaning changes.
+id: CE-CATASTROPHE
+title: Canonical catastrophe
+version: 0.1.0
+status: draft
+owner: Canonical SME (to be named)
+subject_area: claims
+entity: catastrophe
+silver_table: silver.dbo.catastrophe
+description: A named event (storm, wildfire) grouping many claims, with a PCS number and a bounding box.
+grain: one row per catastrophe event
+business_key: catastrophe_key
+acord:
+  concept: Catastrophe event
+  fit: approximate
+  basis: analyst judgement; not checked against the ACORD model (licence unconfirmed)
+  reviewed: false
+  note: Draft fit. The ACORD licence is unconfirmed, so fit is stated as exact, approximate or missing and must be confirmed
+    by the canonical SME. Never describe this model as ACORD certified.
+profile:
+  profiled_at: '2026-12-10'
+  rows: 100
+  business_key_distinct: 100
+  note: Synthetic prototype data (100 rows per table). No NULL keys, dates or amounts.
+columns:
+- name: catastrophe_key
+  type: varchar
+  meaning: Canonical key of the catastrophe.
+  role: business_key
+  classification: internal
+  gold:
+    use: dimension_attribute
+    target: claims_dim_catastrophe.catastrophe_key
+- name: catastrophe_id
+  type: varchar
+  meaning: Source system identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: catastrophe_public_id
+  type: varchar
+  meaning: Source public identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: catastrophe_number
+  type: varchar
+  meaning: Insurer catastrophe number.
+  role: attribute
+  classification: internal
+  gold:
+    use: dimension_attribute
+    target: claims_dim_catastrophe.catastrophe_number
+- name: pcs_catastrophe_number
+  type: varchar
+  meaning: Property Claim Services number.
+  role: attribute
+  classification: internal
+  acord:
+    term: Catastrophe (PCS) number
+    fit: approximate
+    basis: analyst judgement; not checked against the ACORD model (licence unconfirmed)
+    reviewed: false
+  gold:
+    use: candidate
+- name: catastrophe_name
+  type: varchar
+  meaning: Event name.
+  role: attribute
+  classification: internal
+  gold:
+    use: dimension_attribute
+    target: claims_dim_catastrophe.catastrophe_name
+- name: catastrophe_type_code
+  type: varchar
+  meaning: Event type (coded).
+  role: code
+  classification: internal
+  code_list: CL-CLAIMS.catastrophe_type
+  gold:
+    use: dimension_attribute
+    target: claims_dim_catastrophe.catastrophe_type_code
+- name: is_active
+  type: bit
+  meaning: 1 while the catastrophe is open for new claims.
+  role: flag
+  classification: internal
+  gold:
+    use: candidate
+- name: valid_from_timestamp
+  type: datetime2
+  meaning: Start of the event window.
+  role: date
+  classification: internal
+  gold:
+    use: candidate
+- name: valid_to_timestamp
+  type: datetime2
+  meaning: End of the event window.
+  role: date
+  classification: internal
+  gold:
+    use: candidate
+- name: top_left_latitude
+  type: decimal
+  meaning: Bounding box, top-left latitude.
+  role: attribute
+  classification: internal
+  gold:
+    use: candidate
+- name: top_left_longitude
+  type: decimal
+  meaning: Bounding box, top-left longitude.
+  role: attribute
+  classification: internal
+  gold:
+    use: candidate
+- name: bottom_right_latitude
+  type: decimal
+  meaning: Bounding box, bottom-right latitude.
+  role: attribute
+  classification: internal
+  gold:
+    use: candidate
+- name: bottom_right_longitude
+  type: decimal
+  meaning: Bounding box, bottom-right longitude.
+  role: attribute
+  classification: internal
+  gold:
+    use: candidate
+- name: comments
+  type: varchar
+  meaning: Free-text comments.
+  role: free_text
+  classification: sensitive
+  gold:
+    use: exclude
+- name: description
+  type: varchar
+  meaning: Free-text description.
+  role: free_text
+  classification: sensitive
+  gold:
+    use: exclude
+- name: create_timestamp
+  type: datetime2
+  meaning: When the source row was created (audit).
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+- name: update_timestamp
+  type: datetime2
+  meaning: When the source row was last updated (audit).
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+- name: source_system
+  type: varchar
+  meaning: Source system the row came from (lineage), for example ClaimCenter.
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+- name: load_timestamp
+  type: datetime2
+  meaning: When the row was loaded into silver (audit).
+  role: audit
+  classification: internal
+  gold:
+    use: exclude

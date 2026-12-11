@@ -1,0 +1,9 @@
+# Template: add this block to a KPI file (kpis/SLD-NNN_*.yaml), just before sql_reference.
+# Optional while the KPI is draft; required to approve it (DR-016).
+requires:
+  fact: FACT-<PROCESS>          # the fact the KPI reads
+  measures: [<measure>]         # measures of that fact
+  dimensions: [DIM-DATE]        # dimensions the fact must join for this KPI
+  date_role: <role>             # the DIM-DATE role that dates the KPI (reported, close...)
+  columns: [<column>]           # other fact columns the SQL uses (as-of timestamps, keys)
+  metric_view: MV-<NAME>        # where the certified column lives

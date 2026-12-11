@@ -1,0 +1,31 @@
+id: DIM-LOCATION
+title: Loss location dimension
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+subject_area: claims
+gold_name: claims_dim_loss_location
+build_state: built
+acord: {concept: Location / address, fit: approximate, basis: analyst judgement; not checked against the ACORD model (licence unconfirmed), reviewed: false}
+grain: one row per canonical location
+business_key: location_key
+surrogate_key: loss_location_sk
+source_entities: [CE-LOCATION]
+scd_type: 1
+unknown_member: {key: -1, label_column: city, label: (Unknown)}
+conformed: true
+roles:
+- {role: loss_location, fact_column: loss_location_sk, source: CE-CLAIM.loss_location_key}
+attributes:
+- {name: loss_location_key, source: CE-LOCATION.location_key, type: varchar, business_name: Location key}
+- {name: city, source: CE-LOCATION.city, type: varchar, business_name: City, display: true}
+- {name: county, source: CE-LOCATION.county, type: varchar, business_name: County}
+- {name: state_code, source: CE-LOCATION.state_province_code, type: varchar, business_name: State, code_list: CL-CLAIMS.state_province}
+- {name: postal_code, source: CE-LOCATION.postal_code, type: varchar, business_name: Postal code, classification: sensitive,
+   pii_decision: {status: open, keep_in_gold: true, approved_by: null, decision: 'Kept as in the current star until the Trust Layer owner decides mask, tokenize or exclude (postal code)'}}
+- {name: country_code, source: CE-LOCATION.country_code, type: varchar, business_name: Country, code_list: CL-CLAIMS.country}
+excluded:
+- {columns: [address_line_1, address_line_2, address_line_3], reason: personal data (DR-009)}
+hierarchies:
+- {name: Geography, levels: [country_code, state_code, county, city, postal_code]}
+rules: [DR-003, DR-004, DR-009]

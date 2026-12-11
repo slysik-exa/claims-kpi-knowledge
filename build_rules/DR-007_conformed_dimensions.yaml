@@ -1,0 +1,14 @@
+id: DR-007
+title: Reuse conformed dimensions from the bus matrix
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+severity: must
+applies_to: [fact, dimension]
+rule: >-
+  Before adding a dimension, look it up in the subject area bus matrix. If a conformed dimension exists for the entity,
+  join to it (with a role name when the same dimension appears twice) instead of building a copy. New dimensions are
+  added to the bus matrix in the same pull request.
+check: No two gold dimensions share a business key; every fact to dimension join is in the bus matrix.
+rationale: Conformed dimensions are what let two facts be compared on the same claim, adjuster or month.
+keywords: [conformed dimension, bus matrix, role-playing, drill across]

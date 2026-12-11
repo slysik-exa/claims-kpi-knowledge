@@ -1,0 +1,205 @@
+# Canonical entity contract: what the Star Schema Builder may read from canonical silver.
+# Generated from the silver catalog on 2026-12-10, then reviewed. Edit by pull request; bump version on meaning changes.
+id: CE-POLICY
+title: Canonical policy
+version: 0.1.0
+status: draft
+owner: Canonical SME (to be named)
+subject_area: claims
+entity: policy
+silver_table: silver.dbo.policy
+description: 'The insurance policy a claim is made under: number, type, status and effective period.'
+grain: one row per policy (term)
+business_key: policy_key
+acord:
+  concept: Policy
+  fit: approximate
+  basis: analyst judgement; not checked against the ACORD model (licence unconfirmed)
+  reviewed: false
+  note: Draft fit. The ACORD licence is unconfirmed, so fit is stated as exact, approximate or missing and must be confirmed
+    by the canonical SME. Never describe this model as ACORD certified.
+profile:
+  profiled_at: '2026-12-10'
+  rows: 100
+  business_key_distinct: 100
+  note: Synthetic prototype data (100 rows per table). No NULL keys, dates or amounts.
+columns:
+- name: policy_key
+  type: varchar
+  meaning: Canonical key of the policy.
+  role: business_key
+  classification: internal
+  gold:
+    use: dimension_attribute
+    target: claims_dim_policy.policy_key
+- name: policy_id
+  type: varchar
+  meaning: Source system identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: policy_public_id
+  type: varchar
+  meaning: Source public identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: policy_number
+  type: varchar
+  meaning: Business policy number.
+  role: attribute
+  classification: internal
+  acord:
+    term: Policy number
+    fit: approximate
+    basis: analyst judgement; not checked against the ACORD model (licence unconfirmed)
+    reviewed: false
+  gold:
+    use: dimension_attribute
+    target: claims_dim_policy.policy_number
+- name: policy_suffix
+  type: varchar
+  meaning: Policy number suffix (term or version).
+  role: attribute
+  classification: internal
+  gold:
+    use: candidate
+- name: policy_type_code
+  type: varchar
+  meaning: Policy type (coded).
+  role: code
+  classification: internal
+  code_list: CL-CLAIMS.policy_type
+  gold:
+    use: dimension_attribute
+    target: claims_dim_policy.policy_type_code
+- name: policy_source_code
+  type: varchar
+  meaning: Where the policy record came from (coded).
+  role: code
+  classification: internal
+  code_list: CL-CLAIMS.policy_source
+  gold:
+    use: candidate
+- name: status_code
+  type: varchar
+  meaning: Policy status (coded).
+  role: code
+  classification: internal
+  code_list: CL-CLAIMS.policy_status
+  gold:
+    use: dimension_attribute
+    target: claims_dim_policy.policy_status_code
+- name: effective_timestamp
+  type: datetime2
+  meaning: Start of the effective period.
+  role: date
+  classification: internal
+  acord:
+    term: Policy effective date
+    fit: approximate
+    basis: analyst judgement; not checked against the ACORD model (licence unconfirmed)
+    reviewed: false
+  gold:
+    use: dimension_attribute
+    target: claims_dim_policy.policy_effective_date
+- name: expiration_timestamp
+  type: datetime2
+  meaning: End of the effective period.
+  role: date
+  classification: internal
+  acord:
+    term: Policy expiration date
+    fit: approximate
+    basis: analyst judgement; not checked against the ACORD model (licence unconfirmed)
+    reviewed: false
+  gold:
+    use: dimension_attribute
+    target: claims_dim_policy.policy_expiration_date
+- name: cancellation_timestamp
+  type: datetime2
+  meaning: When the policy was cancelled, if it was.
+  role: date
+  classification: internal
+  gold:
+    use: candidate
+- name: original_effective_timestamp
+  type: datetime2
+  meaning: First effective date of the policy across renewals.
+  role: date
+  classification: internal
+  gold:
+    use: candidate
+- name: reporting_timestamp
+  type: datetime2
+  meaning: Reporting date of the policy record.
+  role: date
+  classification: internal
+  gold:
+    use: candidate
+- name: currency_code
+  type: varchar
+  meaning: Currency (coded).
+  role: code
+  classification: internal
+  code_list: CL-CLAIMS.currency
+  gold:
+    use: candidate
+- name: account_number
+  type: varchar
+  meaning: Customer account number.
+  role: free_text
+  classification: sensitive
+  gold:
+    use: dimension_attribute
+    target: claims_dim_policy.account_number
+  pii_decision:
+    status: open
+    keep_in_gold: true
+    decision: Kept as in the current star until the Trust Layer owner decides mask, tokenize or exclude (sensitive data)
+    approved_by: null
+- name: producer_code
+  type: varchar
+  meaning: Producer (agent or broker) code.
+  role: attribute
+  classification: internal
+  gold:
+    use: dimension_attribute
+    target: claims_dim_policy.producer_code
+- name: notes
+  type: varchar
+  meaning: Free-text notes.
+  role: free_text
+  classification: sensitive
+  gold:
+    use: exclude
+- name: create_timestamp
+  type: datetime2
+  meaning: When the source row was created (audit).
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+- name: update_timestamp
+  type: datetime2
+  meaning: When the source row was last updated (audit).
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+- name: source_system
+  type: varchar
+  meaning: Source system the row came from (lineage), for example ClaimCenter.
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+- name: load_timestamp
+  type: datetime2
+  meaning: When the row was loaded into silver (audit).
+  role: audit
+  classification: internal
+  gold:
+    use: exclude

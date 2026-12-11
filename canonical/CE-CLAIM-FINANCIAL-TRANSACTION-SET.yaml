@@ -1,0 +1,150 @@
+# Canonical entity contract: what the Star Schema Builder may read from canonical silver.
+# Generated from the silver catalog on 2026-12-10, then reviewed. Edit by pull request; bump version on meaning changes.
+id: CE-CLAIM-FINANCIAL-TRANSACTION-SET
+title: Canonical claim financial transaction set
+version: 0.1.0
+status: draft
+owner: Canonical SME (to be named)
+subject_area: claims
+entity: claim_financial_transaction_set
+silver_table: silver.dbo.claim_financial_transaction_set
+description: Groups transactions approved together; its subtype says whether the set is a reserve, check (payment) or recovery
+  set. Source-system concept.
+grain: one row per transaction set
+business_key: claim_financial_transaction_set_key
+acord:
+  concept: Claim financial transaction group
+  fit: missing
+  basis: analyst judgement; not checked against the ACORD model (licence unconfirmed)
+  reviewed: false
+  note: Draft fit. The ACORD licence is unconfirmed, so fit is stated as exact, approximate or missing and must be confirmed
+    by the canonical SME. Never describe this model as ACORD certified.
+profile:
+  profiled_at: '2026-12-10'
+  rows: 100
+  business_key_distinct: 100
+  note: Synthetic prototype data (100 rows per table). No NULL keys, dates or amounts.
+columns:
+- name: claim_financial_transaction_set_key
+  type: varchar
+  meaning: Canonical key of the claim financial transaction set.
+  role: business_key
+  classification: internal
+  gold:
+    use: candidate
+- name: claim_financial_transaction_set_id
+  type: varchar
+  meaning: Source system identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: claim_financial_transaction_set_public_id
+  type: varchar
+  meaning: Source public identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: claim_key
+  type: varchar
+  meaning: Claim the set is on.
+  role: foreign_key
+  classification: internal
+  gold:
+    use: candidate
+- name: claim_id
+  type: varchar
+  meaning: Source system identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: approval_timestamp
+  type: datetime2
+  meaning: When the set was approved.
+  role: date
+  classification: internal
+  gold:
+    use: candidate
+- name: approval_status_code
+  type: varchar
+  meaning: Approval status (coded).
+  role: code
+  classification: internal
+  code_list: CL-CLAIMS.approval_status
+  gold:
+    use: candidate
+- name: requesting_user_key
+  type: varchar
+  meaning: User who requested the set.
+  role: foreign_key
+  classification: internal
+  gold:
+    use: candidate
+- name: requesting_user_id
+  type: varchar
+  meaning: Source system identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: created_via_code
+  type: varchar
+  meaning: How the set was created (coded).
+  role: code
+  classification: internal
+  code_list: CL-CLAIMS.created_via
+  gold:
+    use: candidate
+- name: subtype_code
+  type: varchar
+  meaning: 'Set kind (coded): reserve, check (payment) or recovery set. Labels missing.'
+  role: code
+  classification: internal
+  code_list: CL-CLAIMS.subtype
+  gold:
+    use: candidate
+- name: create_timestamp
+  type: datetime2
+  meaning: When the source row was created (audit).
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+- name: update_timestamp
+  type: datetime2
+  meaning: When the source row was last updated (audit).
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+- name: source_system
+  type: varchar
+  meaning: Source system the row came from (lineage), for example ClaimCenter.
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+- name: load_timestamp
+  type: datetime2
+  meaning: When the row was loaded into silver (audit).
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+relationships:
+- column: claim_key
+  references: CE-CLAIM.claim_key
+  cardinality: many_to_one
+  optional: false
+  profile:
+    matched: 100
+    set: 100
+- column: requesting_user_key
+  references: CE-USER.user_key
+  cardinality: many_to_one
+  optional: false
+  profile:
+    matched: 100
+    set: 100

@@ -18,6 +18,13 @@ business_rules:
 parameters:
 - period_start
 - period_end
+requires:
+  fact: FACT-CLAIM
+  measures: []
+  dimensions: []
+  date_roles: [close, reopen]
+  columns: [close_date, reopen_date]
+  metric_view: MV-CLAIMS-KPI-PERIOD
 sql_reference: |
   SELECT SUM(CASE WHEN reopen_date >= @period_start AND reopen_date < @period_end THEN 1 ELSE 0 END) * 100.0
        / NULLIF(SUM(CASE WHEN close_date >= @period_start AND close_date < @period_end THEN 1 ELSE 0 END), 0)

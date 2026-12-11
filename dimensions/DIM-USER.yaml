@@ -1,0 +1,33 @@
+id: DIM-USER
+title: User dimension (adjusters and staff, role-playing)
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+subject_area: claims
+gold_name: claims_dim_user
+build_state: built
+acord: {concept: 'Party role: claims handler', fit: approximate, basis: analyst judgement; not checked against the ACORD model (licence unconfirmed), reviewed: false}
+grain: one row per canonical user
+business_key: user_key
+surrogate_key: user_sk
+source_entities: [CE-USER, CE-PARTY]
+scd_type: 1
+scd_reason: Adjuster reassignment history is a type 2 or bridge need (caseload over time); not possible on serverless.
+unknown_member: {key: -1, label_column: user_name, label: (Unknown), meaning: 'no user in this role (for the assigned adjuster role: no adjuster assigned, BR-004)'}
+conformed: true
+roles:
+- {role: assigned_adjuster, fact_column: assigned_user_sk, source: CE-CLAIM.assigned_user_key}
+- {role: requesting_user, fact_column: requesting_user_sk, source: CE-CLAIM-FINANCIAL-TRANSACTION-SET.requesting_user_key, note: planned}
+- {role: note_author, fact_column: author_user_sk, source: CE-CLAIM-NOTE.author_user_key, note: planned}
+- {role: close_user, fact_column: close_user_sk, source: none, note: 'needed by SLD-017; canonical silver has no close user'}
+attributes:
+- {name: user_key, source: CE-USER.user_key, type: varchar, business_name: User key}
+- {name: user_name, source: 'COALESCE(CE-PARTY.full_name via CE-USER.party_key, ''User '' + user_public_id)', type: varchar,
+   business_name: User, display: true, classification: pii,
+   pii_decision: {status: open, keep_in_gold: true, approved_by: null, decision: 'Kept as in the current star until the Trust Layer owner decides mask, tokenize or exclude (staff names; BR-009 needs them for caseload)'}}
+- {name: department, source: CE-USER.department, type: varchar, business_name: Department}
+- {name: job_title, source: CE-USER.job_title, type: varchar, business_name: Job title}
+hierarchies:
+- {name: Organization, levels: [group_name, user_name], via: DIM-GROUP, note: 'needs a user-to-group bridge; not in silver'}
+data_quality: CE-USER.party_key joins 0 of 100 parties, so user_name falls back to the public id.
+rules: [DR-003, DR-004, DR-009, DR-011]

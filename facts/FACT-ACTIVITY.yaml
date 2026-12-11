@@ -1,0 +1,52 @@
+id: FACT-ACTIVITY
+title: Claim activity (diary) fact
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+subject_area: claims
+gold_name: claims_fact_activity
+business_process: Diary and task management on claims
+fact_type: accumulating_snapshot
+grain: one row per activity
+grain_source: {entity: CE-CLAIM-ACTIVITY, key: claim_activity_key}
+readiness:
+  state: blocked
+  checked_at: '2026-12-10'
+  blockers:
+  - CE-CLAIM-ACTIVITY.claim_key joins 0 of 100 claims.
+  - No close user in canonical silver; a per-user count of completed tasks needs close_user_sk.
+milestones:
+- {name: assignment, source: CE-CLAIM-ACTIVITY.assignment_timestamp, timestamp_column: assignment_date, date_key: assignment_date_key}
+- {name: target, source: CE-CLAIM-ACTIVITY.target_timestamp, timestamp_column: target_date, date_key: target_date_key}
+- {name: close, source: CE-CLAIM-ACTIVITY.closed_timestamp, timestamp_column: close_date, date_key: close_date_key}
+dimensions:
+- {dimension: DIM-CLAIM, fk: claim_sk, source: CE-CLAIM-ACTIVITY.claim_key, join: inner, required: true, profile: 0/100}
+- {dimension: DIM-ACTIVITY-PROFILE, fk: activity_profile_sk, source: activity type, subtype, class, status, priority, is_mandatory,
+   join: left_unknown}
+- {dimension: DIM-USER, role: assigned_adjuster, fk: assigned_user_sk, source: CE-CLAIM-ACTIVITY.assigned_user_key,
+   join: left_unknown, profile: 0/100}
+- {dimension: DIM-USER, role: close_user, fk: close_user_sk, source: missing, join: left_unknown, state: blocked}
+- {dimension: DIM-GROUP, fk: assigned_group_sk, source: CE-CLAIM-ACTIVITY.assigned_group_key, join: left_unknown, profile: 0/100}
+- {dimension: DIM-EXPOSURE, fk: exposure_sk, source: CE-CLAIM-ACTIVITY.claim_exposure_key, join: left_unknown, profile: 0/100}
+- {dimension: DIM-MATTER, fk: matter_sk, source: CE-CLAIM-ACTIVITY.claim_matter_key, join: left_unknown, profile: 0/100}
+- {dimension: DIM-DATE, role: assignment, fk: assignment_date_key, source: CE-CLAIM-ACTIVITY.assignment_timestamp}
+- {dimension: DIM-DATE, role: target, fk: target_date_key, source: CE-CLAIM-ACTIVITY.target_timestamp}
+- {dimension: DIM-DATE, role: close, fk: close_date_key, source: CE-CLAIM-ACTIVITY.closed_timestamp}
+measures:
+- {name: activity_count, expression: 1 on every row, source_columns: [], additivity: additive, type: int, unit: count}
+- name: completed_on_time_count
+  expression: 1 when closed_timestamp <= target_timestamp else 0
+  source_columns: [CE-CLAIM-ACTIVITY.closed_timestamp, CE-CLAIM-ACTIVITY.target_timestamp]
+  additivity: additive
+  type: int
+  unit: count
+as_of_logic: Overdue at an as-of date = open then and target_date < as_of; computed in the metric view, not stored.
+excluded:
+- {columns: [subject, description], reason: free text (DR-009)}
+acceptance:
+- {check: row_count, expect: fact rows equal CE-CLAIM-ACTIVITY rows}
+- {check: unique_key, expect: grain key unique}
+- {check: anchor, expect: no row with claim_sk = -1}
+- {check: orphans, expect: rows mapped to -1 reported per foreign key}
+unlocks_kpis: []
+unlocks_kpis_planned: [SLD-013, SLD-014, SLD-017]

@@ -1,0 +1,132 @@
+# Canonical entity contract: what the Star Schema Builder may read from canonical silver.
+# Generated from the silver catalog on 2026-12-10, then reviewed. Edit by pull request; bump version on meaning changes.
+id: CE-USER
+title: Canonical user (internal staff)
+version: 0.1.0
+status: draft
+owner: Canonical SME (to be named)
+subject_area: claims
+entity: user
+silver_table: silver.dbo.user
+description: Internal users such as adjusters and supervisors; the person details live on the linked party.
+grain: one row per system user
+business_key: user_key
+acord:
+  concept: 'Party role: claims handler'
+  fit: approximate
+  basis: analyst judgement; not checked against the ACORD model (licence unconfirmed)
+  reviewed: false
+  note: Draft fit. The ACORD licence is unconfirmed, so fit is stated as exact, approximate or missing and must be confirmed
+    by the canonical SME. Never describe this model as ACORD certified.
+profile:
+  profiled_at: '2026-12-10'
+  rows: 100
+  business_key_distinct: 100
+  note: Synthetic prototype data (100 rows per table). No NULL keys, dates or amounts.
+columns:
+- name: user_key
+  type: varchar
+  meaning: Canonical key of the user (internal staff).
+  role: business_key
+  classification: internal
+  gold:
+    use: dimension_attribute
+    target: claims_dim_user.user_key
+- name: user_id
+  type: varchar
+  meaning: Source system identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: user_public_id
+  type: varchar
+  meaning: Source public identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: dimension_attribute
+    target: claims_dim_user.user_name fallback
+- name: party_key
+  type: varchar
+  meaning: Party holding the user's personal details.
+  role: foreign_key
+  classification: internal
+  gold:
+    use: dimension_attribute
+    target: claims_dim_user.user_name via party (0 of 100 join today)
+- name: party_id
+  type: varchar
+  meaning: Source system identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: department
+  type: varchar
+  meaning: Department.
+  role: attribute
+  classification: internal
+  gold:
+    use: dimension_attribute
+    target: claims_dim_user.department
+- name: job_title
+  type: varchar
+  meaning: Job title.
+  role: attribute
+  classification: internal
+  gold:
+    use: dimension_attribute
+    target: claims_dim_user.job_title
+- name: is_external_user
+  type: bit
+  meaning: 1 when the user is external to the insurer.
+  role: flag
+  classification: internal
+  gold:
+    use: candidate
+- name: timezone
+  type: varchar
+  meaning: User time zone.
+  role: attribute
+  classification: internal
+  gold:
+    use: candidate
+- name: create_timestamp
+  type: datetime2
+  meaning: When the source row was created (audit).
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+- name: update_timestamp
+  type: datetime2
+  meaning: When the source row was last updated (audit).
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+- name: source_system
+  type: varchar
+  meaning: Source system the row came from (lineage), for example ClaimCenter.
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+- name: load_timestamp
+  type: datetime2
+  meaning: When the row was loaded into silver (audit).
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+relationships:
+- column: party_key
+  references: CE-PARTY.party_key
+  cardinality: many_to_one
+  optional: false
+  profile:
+    matched: 0
+    set: 100
+  issue: 0 of 100 rows join; unmatched rows map to the -1 Unknown member and must be reported, or the fact is blocked if
+    this is its anchor

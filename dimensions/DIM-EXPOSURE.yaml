@@ -1,0 +1,25 @@
+id: DIM-EXPOSURE
+title: Exposure dimension
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+subject_area: claims
+gold_name: claims_dim_exposure
+build_state: planned
+acord: {concept: Claim exposure, fit: approximate, basis: analyst judgement; not checked against the ACORD model (licence unconfirmed), reviewed: false}
+grain: one row per canonical claim exposure
+business_key: claim_exposure_key
+surrogate_key: exposure_sk
+source_entities: [CE-CLAIM-EXPOSURE]
+scd_type: 1
+unknown_member: {key: -1, label_column: exposure_label, label: (Unknown), meaning: claim-level, not tied to one exposure}
+conformed: true
+attributes:
+- {name: claim_exposure_key, source: CE-CLAIM-EXPOSURE.claim_exposure_key, type: varchar, business_name: Exposure key}
+- {name: exposure_type_code, source: CE-CLAIM-EXPOSURE.exposure_type_code, type: varchar, business_name: Exposure type,
+   code_list: CL-CLAIMS.exposure_type}
+- {name: loss_category_code, source: CE-CLAIM-EXPOSURE.loss_category_code, type: varchar, business_name: Loss category,
+   code_list: CL-CLAIMS.loss_category}
+- {name: exposure_label, source: derived, type: varchar(120), business_name: Exposure, display: true}
+data_quality: Financial transactions, activities, documents and notes reference exposures that join 0 of 100 today.
+rules: [DR-003, DR-004, DR-010]

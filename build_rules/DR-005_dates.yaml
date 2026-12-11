@@ -1,0 +1,16 @@
+id: DR-005
+title: Date keys for slicing, full timestamps for as-of logic
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+severity: must
+applies_to: [fact, dimension]
+rule: >-
+  For every business event date on a fact, store both a role-named date key (<role>_date_key, INT yyyymmdd, joined to
+  the conformed date dimension) and the timestamp itself (<role>_date, DATETIME2(3)). Period KPIs use half-open ranges
+  [start, end) on the timestamp; as-of KPIs compare timestamps to the as-of date. One date dimension plays every role.
+  Its range is the minimum and maximum over every date column of every fact being built, widened to whole years
+  plus one year; a fact date outside the range fails the build instead of becoming -1.
+check: Each milestone date key has a DIM-DATE role on the fact; the date dimension covers every fact date.
+rationale: Date keys give calendar slicing; timestamps keep point-in-time answers exact (BR-001, BR-002).
+keywords: [date key, role-playing date, timestamp, as of, half-open, calendar]

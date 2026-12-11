@@ -1,0 +1,248 @@
+# Canonical entity contract: what the Star Schema Builder may read from canonical silver.
+# Generated from the silver catalog on 2026-12-10, then reviewed. Edit by pull request; bump version on meaning changes.
+id: CE-COVERAGE
+title: Canonical coverage
+version: 0.1.0
+status: draft
+owner: Canonical SME (to be named)
+subject_area: claims
+entity: coverage
+silver_table: silver.dbo.coverage
+description: 'A coverage on a policy: type, limits, deductible and effective period.'
+grain: one row per coverage on a policy
+business_key: coverage_key
+acord:
+  concept: Coverage
+  fit: approximate
+  basis: analyst judgement; not checked against the ACORD model (licence unconfirmed)
+  reviewed: false
+  note: Draft fit. The ACORD licence is unconfirmed, so fit is stated as exact, approximate or missing and must be confirmed
+    by the canonical SME. Never describe this model as ACORD certified.
+profile:
+  profiled_at: '2026-12-10'
+  rows: 100
+  business_key_distinct: 100
+  note: Synthetic prototype data (100 rows per table). No NULL keys, dates or amounts.
+columns:
+- name: coverage_key
+  type: varchar
+  meaning: Canonical key of the coverage.
+  role: business_key
+  classification: internal
+  gold:
+    use: candidate
+- name: coverage_id
+  type: varchar
+  meaning: Source system identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: coverage_public_id
+  type: varchar
+  meaning: Source public identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: policy_key
+  type: varchar
+  meaning: Policy the coverage belongs to.
+  role: foreign_key
+  classification: internal
+  gold:
+    use: candidate
+- name: policy_id
+  type: varchar
+  meaning: Source system identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: insurable_object_key
+  type: varchar
+  meaning: Insured object (vehicle, building).
+  role: foreign_key
+  classification: internal
+  null_means: not set (maps to the -1 Unknown member)
+  gold:
+    use: candidate
+- name: insurable_object_id
+  type: varchar
+  meaning: Source system identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: coverage_type_code
+  type: varchar
+  meaning: Coverage type (coded).
+  role: code
+  classification: internal
+  code_list: CL-CLAIMS.coverage_type
+  acord:
+    term: Coverage code
+    fit: approximate
+    basis: analyst judgement; not checked against the ACORD model (licence unconfirmed)
+    reviewed: false
+  gold:
+    use: candidate
+- name: coverage_subtype_code
+  type: varchar
+  meaning: Coverage subtype (coded).
+  role: code
+  classification: internal
+  code_list: CL-CLAIMS.coverage_subtype
+  gold:
+    use: candidate
+- name: coverage_basis_code
+  type: varchar
+  meaning: Coverage basis (coded).
+  role: code
+  classification: internal
+  code_list: CL-CLAIMS.coverage_basis
+  gold:
+    use: candidate
+- name: effective_timestamp
+  type: datetime2
+  meaning: Start of the effective period.
+  role: date
+  classification: internal
+  gold:
+    use: candidate
+- name: expiration_timestamp
+  type: datetime2
+  meaning: End of the effective period.
+  role: date
+  classification: internal
+  gold:
+    use: candidate
+- name: deductible_amount
+  type: decimal
+  meaning: Deductible.
+  role: measure_source
+  classification: internal
+  acord:
+    term: Deductible amount
+    fit: approximate
+    basis: analyst judgement; not checked against the ACORD model (licence unconfirmed)
+    reviewed: false
+  gold:
+    use: candidate
+- name: exposure_limit_amount
+  type: decimal
+  meaning: Limit per exposure.
+  role: measure_source
+  classification: internal
+  gold:
+    use: candidate
+- name: incident_limit_amount
+  type: decimal
+  meaning: Limit per incident.
+  role: measure_source
+  classification: internal
+  gold:
+    use: candidate
+- name: claim_aggregate_limit_amount
+  type: decimal
+  meaning: Aggregate limit per claim.
+  role: measure_source
+  classification: internal
+  gold:
+    use: candidate
+- name: person_aggregate_limit_amount
+  type: decimal
+  meaning: Aggregate limit per person.
+  role: measure_source
+  classification: internal
+  gold:
+    use: candidate
+- name: replace_aggregate_limit_amount
+  type: decimal
+  meaning: Replacement aggregate limit.
+  role: measure_source
+  classification: internal
+  gold:
+    use: candidate
+- name: non_medical_aggregate_limit_amount
+  type: decimal
+  meaning: Non-medical aggregate limit.
+  role: measure_source
+  classification: internal
+  gold:
+    use: candidate
+- name: coinsurance_percent
+  type: decimal
+  meaning: Coinsurance percent.
+  role: measure_source
+  classification: internal
+  gold:
+    use: candidate
+- name: state_province_code
+  type: varchar
+  meaning: State or province (coded).
+  role: code
+  classification: internal
+  code_list: CL-CLAIMS.state_province
+  gold:
+    use: candidate
+- name: currency_code
+  type: varchar
+  meaning: Currency (coded).
+  role: code
+  classification: internal
+  code_list: CL-CLAIMS.currency
+  gold:
+    use: candidate
+- name: notes
+  type: varchar
+  meaning: Free-text notes.
+  role: free_text
+  classification: sensitive
+  gold:
+    use: exclude
+- name: create_timestamp
+  type: datetime2
+  meaning: When the source row was created (audit).
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+- name: update_timestamp
+  type: datetime2
+  meaning: When the source row was last updated (audit).
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+- name: source_system
+  type: varchar
+  meaning: Source system the row came from (lineage), for example ClaimCenter.
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+- name: load_timestamp
+  type: datetime2
+  meaning: When the row was loaded into silver (audit).
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+relationships:
+- column: policy_key
+  references: CE-POLICY.policy_key
+  cardinality: many_to_one
+  optional: false
+  profile:
+    matched: 0
+    set: 100
+  issue: 0 of 100 rows join; unmatched rows map to the -1 Unknown member and must be reported, or the fact is blocked if
+    this is its anchor
+- column: insurable_object_key
+  references: silver.dbo.insurable_object.insurable_object_key
+  cardinality: many_to_one
+  optional: true
+  profile:
+    matched: 100
+    set: 100

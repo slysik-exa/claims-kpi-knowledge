@@ -1,6 +1,6 @@
 id: SLD-004
 name: Pending Claims
-version: 1.0.0
+version: 1.1.0
 status: draft
 subject_area: claims
 owner: Claims Operations SME (to be named)
@@ -18,11 +18,19 @@ business_rules:
 - BR-005
 parameters:
 - as_of
+requires:
+  fact: FACT-CLAIM
+  measures: []
+  dimensions: []
+  date_roles: [reported, close]
+  columns: [reported_date, close_date, coverage_in_question]
+  metric_view: MV-CLAIMS-KPI-PERIOD
+  note: 'coverage_in_question is not in canonical silver (blocked column on FACT-CLAIM); the KPI returns NULL until it is.'
 sql_reference: |
-  SELECT COUNT(*) AS pending_claims
+  SELECT CASE WHEN COUNT(*) > 0 AND COUNT(coverage_in_question) = 0 THEN NULL   -- input missing: unknown, not 0
+              ELSE COALESCE(SUM(CASE WHEN coverage_in_question = 1 THEN 1 ELSE 0 END), 0) END AS pending_claims
   FROM gold.claims_fact_claim
-  WHERE reported_date <= @as_of AND (close_date IS NULL OR close_date > @as_of)
-    AND coverage_in_question = 1;
+  WHERE reported_date <= @as_of AND (close_date IS NULL OR close_date > @as_of);
 certified:
   object: gold.claims_fn_kpi_as_of
   column: pending_claims

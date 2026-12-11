@@ -1,0 +1,15 @@
+id: DR-011
+title: Declare the slowly changing dimension type per dimension
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+severity: must
+applies_to: [dimension]
+rule: >-
+  Each dimension states scd_type: 0 (never changes, the date dimension), 1 (overwrite, the default) or 2 (history with
+  valid_from, valid_to and is_current). Use type 2 only where an approved KPI needs history (adjuster at the time,
+  status at month end) and the platform can build it. Synapse serverless does full rebuilds from current silver, so
+  type 2 needs history in silver itself (a status history entity) or a Spark build; record the need as an open question.
+check: Every dimension has scd_type and, for type 2, the history source.
+rationale: Without a declared type, reports silently restate history after every rebuild.
+keywords: [SCD, slowly changing dimension, type 1, type 2, history]

@@ -1,0 +1,13 @@
+id: DR-012
+title: Transaction identifiers stay on the fact as degenerate dimensions
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+severity: should
+applies_to: [fact]
+rule: >-
+  Identifiers that have no attributes of their own at the fact grain (transaction id, claim number on a line-level
+  fact) are stored on the fact as degenerate dimensions, not as one-row-per-id dimensions.
+check: Degenerate dimensions are listed on the fact; no dimension has only a key and a business key.
+rationale: Keeps drill-to-detail possible without building empty dimensions.
+keywords: [degenerate dimension, transaction id, claim number]

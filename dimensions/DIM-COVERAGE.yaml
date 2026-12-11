@@ -1,0 +1,32 @@
+id: DIM-COVERAGE
+title: Coverage dimension
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+subject_area: claims
+gold_name: claims_dim_coverage
+build_state: planned
+acord: {concept: Coverage, fit: approximate, basis: analyst judgement; not checked against the ACORD model (licence unconfirmed), reviewed: false}
+grain: one row per canonical coverage
+business_key: coverage_key
+surrogate_key: coverage_sk
+source_entities: [CE-COVERAGE]
+scd_type: 1
+unknown_member: {key: -1, label_column: coverage_label, label: (Unknown)}
+conformed: true
+attributes:
+- {name: coverage_key, source: CE-COVERAGE.coverage_key, type: varchar, business_name: Coverage key}
+- {name: coverage_type_code, source: CE-COVERAGE.coverage_type_code, type: varchar, business_name: Coverage type,
+   code_list: CL-CLAIMS.coverage_type}
+- {name: coverage_subtype_code, source: CE-COVERAGE.coverage_subtype_code, type: varchar, business_name: Coverage subtype,
+   code_list: CL-CLAIMS.coverage_subtype}
+- {name: coverage_basis_code, source: CE-COVERAGE.coverage_basis_code, type: varchar, business_name: Coverage basis,
+   code_list: CL-CLAIMS.coverage_basis}
+- {name: coverage_effective_date, source: CE-COVERAGE.effective_timestamp, type: date, business_name: Coverage effective date}
+- {name: coverage_expiration_date, source: CE-COVERAGE.expiration_timestamp, type: date, business_name: Coverage expiration date}
+- {name: deductible_amount, source: CE-COVERAGE.deductible_amount, type: 'decimal(18,2)', business_name: Deductible,
+   note: an attribute of the coverage, not an additive measure}
+- {name: exposure_limit_amount, source: CE-COVERAGE.exposure_limit_amount, type: 'decimal(18,2)', business_name: Exposure limit}
+- {name: coverage_label, source: derived, type: varchar(120), business_name: Coverage, display: true, note: codes until labels exist}
+data_quality: CE-COVERAGE.policy_key joins 0 of 100 policies, so coverage cannot be rolled up to policy yet.
+rules: [DR-003, DR-004, DR-010]

@@ -1,0 +1,71 @@
+id: FACT-CLAIM-MONTH
+title: Claim month-end snapshot fact
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+subject_area: claims
+gold_name: claims_fact_claim_month
+business_process: Open claim inventory at each month end
+fact_type: periodic_snapshot
+grain: >-
+  one row per claim per month end at which the claim is open (reported on or before the month end, not closed by it),
+  for month ends up to the last month end on or before the last data date (no future months)
+grain_source: {entity: CE-CLAIM, key: claim_key, calendar: DIM-DATE.month_end}
+readiness:
+  state: ready
+  checked_at: '2026-12-10'
+  blockers: []
+  caveats:
+  - The adjuster and group are today's assignment, not the one at the month end (no history in silver; DR-011).
+  - Outstanding reserve waits for FACT-FINANCIAL-TRANSACTION.
+dimensions:
+- {dimension: DIM-CLAIM, fk: claim_sk, source: CE-CLAIM.claim_key, join: inner, required: true, profile: 100/100}
+- {dimension: DIM-DATE, role: month_end, fk: month_end_date_key, source: DIM-DATE.month_end}
+- {dimension: DIM-USER, role: assigned_adjuster, fk: assigned_user_sk, source: CE-CLAIM.assigned_user_key, join: left_unknown}
+- {dimension: DIM-GROUP, fk: assigned_group_sk, source: CE-CLAIM.assigned_group_key, join: left_unknown}
+- {dimension: DIM-POLICY, fk: policy_sk, source: CE-CLAIM.policy_key, join: left_unknown}
+- {dimension: DIM-LOSS-PROFILE, fk: loss_profile_sk, source: CE-CLAIM codes, join: left_unknown}
+measures:
+- name: open_claim_count
+  expression: 1 on every row
+  source_columns: []
+  additivity: semi_additive
+  non_additive_over: [DIM-DATE]
+  aggregate_with: sum across claims within one month end; take the last month, never sum across months
+  type: int
+  unit: count
+- name: days_open
+  expression: DATEDIFF(DAY, reported_timestamp, month_end)
+  source_columns: [CE-CLAIM.reported_timestamp]
+  additivity: non_additive
+  aggregate_with: average or median
+  type: int
+  unit: days
+- name: aged_open_claim_count
+  expression: 1 when days_open > 365 else 0
+  source_columns: [CE-CLAIM.reported_timestamp]
+  additivity: semi_additive
+  non_additive_over: [DIM-DATE]
+  type: int
+  unit: count
+- name: outstanding_reserve_amount
+  expression: 'sum of reserve changes booked on or before month_end (needs FACT-FINANCIAL-TRANSACTION); to confirm with the
+    claims finance SME whether payments reduce the outstanding reserve in this source'
+  source_columns: [CE-CLAIM-FINANCIAL-TRANSACTION-LINE.reserving_amount]
+  confirmed: false
+  type: decimal(18,2)
+  additivity: semi_additive
+  non_additive_over: [DIM-DATE]
+  unit: reserving currency
+  state: blocked
+rules_applied: [BR-002, BR-003]
+acceptance:
+- {check: unique_key, expect: '(claim_sk, month_end_date_key) unique'}
+- {check: no_future, expect: no month_end after the last data date}
+- {check: anchor, expect: no row with claim_sk = -1}
+- {check: kpi_parity, expect: 'month-end open_claim_count equals SLD-002 Open Claims at that month end'}
+- {check: kpi_parity, expect: 'aged share equals SLD-008 at that month end'}
+unlocks_kpis: []
+alternative_for_kpis: [SLD-002, SLD-008, SLD-009]   # same numbers at month ends; their requires name FACT-CLAIM
+open_questions:
+- Whether to keep closed months (one row per claim per month from report to close) for flow analysis.

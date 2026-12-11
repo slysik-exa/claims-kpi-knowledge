@@ -1,0 +1,16 @@
+id: DR-006
+title: Naming conventions and stated ACORD fit
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+severity: must
+applies_to: [fact, dimension, measure]
+rule: >-
+  Names are lower snake case with the subject area prefix: <area>_dim_<entity>, <area>_fact_<process>,
+  <area>_mv_<name>, <area>_fn_<name>. Columns use ACORD-style business terms where the canonical contract gives one.
+  Every canonical entity and dimension states its ACORD concept and fit as exact, approximate or missing (a fact
+  inherits the concept of its grain entity). The ACORD licence is not
+  confirmed, so never call the model ACORD certified or ACORD compliant.
+check: Names match the pattern; every canonical entity and dimension has acord.concept and acord.fit.
+rationale: Predictable names let the KPI agent and semantic model port unchanged; honest fit avoids a licence claim.
+keywords: [naming, ACORD, convention, prefix]

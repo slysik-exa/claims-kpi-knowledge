@@ -1,0 +1,14 @@
+id: BR-012
+title: "Notes and documents"
+version: 0.1.0
+status: draft
+owner: Claims data governance (to be named)
+rule: "Notes are rows of gold.claims_fact_note, dated by authoring_date and attributed by author_user_sk. Documents are rows of gold.claims_fact_document dated by created_date; exclude obsolete documents (is_obsolete = 0); is_inbound splits inbound vs outbound correspondence."
+keywords:
+- note
+- notepad
+- document
+- correspondence
+- inbound
+- outbound
+- obsolete

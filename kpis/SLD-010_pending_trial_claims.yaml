@@ -1,0 +1,36 @@
+id: SLD-010
+name: Pending Trial Claims
+version: 0.1.0
+status: draft
+subject_area: claims
+owner: Claims Operations SME (to be named)
+kind: as_of
+unit: count
+definition: Claims with an open legal matter that has a trial date after the as-of date.
+formula: "count of distinct claims over matters open at as_of (close_date IS NULL OR close_date > as_of) with trial_date > as_of"
+synonyms:
+- claims awaiting trial
+- upcoming trials
+- litigation trial backlog
+- trial pending
+business_rules:
+- BR-002
+- BR-005
+- BR-010
+parameters:
+- as_of
+dimensions:
+- month_end
+- days_until_event
+source: Slide_KPIs_Final_17.xlsx (client KPI list, final 17)
+sql_reference: |
+  SELECT COUNT(DISTINCT m.claim_sk) AS pending_trial_claims
+  FROM gold.claims_fact_matter m
+  WHERE (m.close_date IS NULL OR m.close_date > @as_of)
+    AND m.trial_date > @as_of;
+certified:
+  object: gold.claims_fn_kpi_as_of
+  column: pending_trial_claims
+  metric_view: gold.claims_mv_kpi_period
+  dax_measure: Pending Trial Claims
+open_question: "Gold table gold.claims_fact_matter is not built yet; this KPI cannot be answered until the star is extended and gold.claims_fn_kpi_as_of has the column pending_trial_claims. Workbook tests closedate IS NULL (current state); this version uses the as-of test of BR-002 so history is correct. Confirm with the client."

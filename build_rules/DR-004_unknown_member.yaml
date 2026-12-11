@@ -12,4 +12,4 @@ rule: >-
   (close, reopen) -1 means the milestone has not happened yet; as-of logic must use the timestamp, never the key.
 check: No NULL foreign keys in any fact; every dimension has exactly one -1 row.
 rationale: Inner joins to dimensions then never drop fact rows, and missing data stays visible.
-keywords: [unknown member, -1, null foreign key, orphan, referential integrity]
+keywords: [unknown member, '-1', null foreign key, orphan, referential integrity]

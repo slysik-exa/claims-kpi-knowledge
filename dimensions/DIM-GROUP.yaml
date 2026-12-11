@@ -1,0 +1,23 @@
+id: DIM-GROUP
+title: Group dimension (handling units)
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+subject_area: claims
+gold_name: claims_dim_group
+build_state: built
+acord: {concept: Organization unit, fit: approximate, basis: analyst judgement; not checked against the ACORD model (licence unconfirmed), reviewed: false}
+grain: one row per canonical group
+business_key: group_key
+surrogate_key: group_sk
+source_entities: [CE-GROUP]
+scd_type: 1
+unknown_member: {key: -1, label_column: group_name, label: (Unknown)}
+conformed: true
+attributes:
+- {name: group_key, source: CE-GROUP.group_key, type: varchar, business_name: Group key}
+- {name: group_name, source: CE-GROUP.group_name, type: varchar, business_name: Handling group, display: true}
+- {name: group_type_code, source: CE-GROUP.group_type_code, type: varchar, business_name: Group type, code_list: CL-CLAIMS.group_type}
+candidate_attributes:
+- {name: supervisor_user_sk, source: CE-GROUP.supervisor_user_key, note: 'joins 100 of 100 users; enables a supervisor level'}
+rules: [DR-003, DR-004]

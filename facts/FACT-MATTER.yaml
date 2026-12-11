@@ -1,0 +1,51 @@
+id: FACT-MATTER
+title: Legal matter fact
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+subject_area: claims
+gold_name: claims_fact_matter
+business_process: Litigation and legal matters on claims
+fact_type: accumulating_snapshot
+grain: one row per legal matter
+grain_source: {entity: CE-CLAIM-MATTER, key: claim_matter_key}
+readiness:
+  state: ready
+  checked_at: '2026-12-10'
+  blockers: []
+  caveats:
+  - trial_date, mediation_date and hearing_date are not in canonical silver; the fact builds but SLD-010 to SLD-012 cannot be
+    answered until the canonical model adds them.
+milestones:
+- {name: filed, source: CE-CLAIM-MATTER.file_timestamp, timestamp_column: filed_date, date_key: filed_date_key}
+- {name: close, source: CE-CLAIM-MATTER.status_closed_timestamp, timestamp_column: close_date, date_key: close_date_key}
+- {name: trial, source: missing, timestamp_column: trial_date, note: needed by SLD-010}
+- {name: mediation, source: missing, timestamp_column: mediation_date, note: needed by SLD-011}
+- {name: hearing, source: missing, timestamp_column: hearing_date, note: needed by SLD-012}
+dimensions:
+- {dimension: DIM-CLAIM, fk: claim_sk, source: CE-CLAIM-MATTER.claim_key, join: inner, required: true, profile: 100/100}
+- {dimension: DIM-MATTER, fk: matter_sk, source: CE-CLAIM-MATTER.claim_matter_key, join: inner, profile: 100/100}
+- {dimension: DIM-USER, role: assigned_adjuster, fk: assigned_user_sk, source: CE-CLAIM-MATTER.assigned_user_key,
+   join: left_unknown, profile: 100/100}
+- {dimension: DIM-GROUP, fk: assigned_group_sk, source: CE-CLAIM-MATTER.assigned_group_key, join: left_unknown, profile: 100/100}
+- {dimension: DIM-DATE, role: filed, fk: filed_date_key, source: CE-CLAIM-MATTER.file_timestamp}
+- {dimension: DIM-DATE, role: close, fk: close_date_key, source: CE-CLAIM-MATTER.status_closed_timestamp}
+measures:
+- {name: matter_count, expression: 1 on every row, source_columns: [], additivity: additive, type: int, unit: count,
+   note: 'a claim can have several matters: claim-level matter KPIs count DISTINCT claim_sk, not matter rows'}
+- name: days_open
+  expression: DATEDIFF(DAY, file_timestamp, status_closed_timestamp)
+  source_columns: [CE-CLAIM-MATTER.file_timestamp, CE-CLAIM-MATTER.status_closed_timestamp]
+  additivity: non_additive
+  aggregate_with: median
+  type: int
+  unit: days
+excluded:
+- {columns: [matter_name], reason: 'sensitive case captions (DR-009)'}
+acceptance:
+- {check: row_count, expect: fact rows equal CE-CLAIM-MATTER rows}
+- {check: unique_key, expect: grain key unique}
+- {check: anchor, expect: no row with claim_sk = -1}
+- {check: orphans, expect: rows mapped to -1 reported per foreign key}
+unlocks_kpis: []
+unlocks_kpis_planned: [SLD-010, SLD-011, SLD-012]

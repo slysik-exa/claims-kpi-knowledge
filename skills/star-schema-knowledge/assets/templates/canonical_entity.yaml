@@ -1,0 +1,56 @@
+# Template: canonical entity contract. Copy to canonical/CE-<TABLE>.yaml (underscores become hyphens).
+# Fill every column. Unknown meaning -> ask the canonical SME; never guess. Profile with scripts/profile_canonical.sql.
+id: CE-<TABLE>
+title: Canonical <table>
+version: 0.1.0
+status: draft
+owner: Canonical SME (to be named)
+subject_area: <area>
+entity: <table>
+silver_table: silver.dbo.<table>
+description: <what one row is, in business words>
+grain: one row per <thing>
+business_key: <table>_key
+acord: {concept: <ACORD concept>, fit: approximate, note: Draft fit; never claim ACORD certification.}
+profile: {profiled_at: 'YYYY-MM-DD', rows: 0, business_key_distinct: 0, note: <anything unusual in the data>}
+columns:
+- name: <table>_key
+  type: varchar
+  meaning: Canonical key of the <thing>.
+  role: business_key          # business_key | foreign_key | source_id | attribute | code | flag | date | measure_source | free_text | audit
+  classification: internal    # public | internal | sensitive | pii
+  gold: {use: dimension_attribute, target: <area>_dim_<entity>.<table>_key}
+- name: <other>_key
+  type: varchar
+  meaning: <the related thing, and the role it plays>
+  role: foreign_key
+  classification: internal
+  null_means: not set (maps to the -1 Unknown member)
+  gold: {use: foreign_key, target: <area>_fact_<process>.<role>_sk via <area>_dim_<other>}
+- name: <event>_timestamp
+  type: datetime2
+  meaning: When <event> happened.
+  role: date
+  classification: internal
+  null_means: <what NULL means, for example still open>
+  gold: {use: fact_date, target: <area>_fact_<process>.<event>_date and <event>_date_key}
+- name: <thing>_code
+  type: varchar
+  meaning: <what the code classifies> (coded).
+  role: code
+  classification: internal
+  code_list: CL-<AREA>.<thing>
+  gold: {use: dimension_attribute, target: <area>_dim_<junk>.<thing>_code}
+- name: <person>_name
+  type: varchar
+  meaning: <whose name>
+  role: attribute
+  classification: pii
+  gold: {use: exclude, reason: personal data (DR-009)}
+relationships:
+- column: <other>_key
+  references: CE-<OTHER>.<other>_key
+  cardinality: many_to_one
+  optional: false
+  profile: {matched: 0, set: 0}
+  issue: <only when matched < set>

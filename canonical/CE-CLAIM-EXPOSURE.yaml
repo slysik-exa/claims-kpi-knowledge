@@ -1,0 +1,260 @@
+# Canonical entity contract: what the Star Schema Builder may read from canonical silver.
+# Generated from the silver catalog on 2026-12-10, then reviewed. Edit by pull request; bump version on meaning changes.
+id: CE-CLAIM-EXPOSURE
+title: Canonical claim exposure
+version: 0.1.0
+status: draft
+owner: Canonical SME (to be named)
+subject_area: claims
+entity: claim_exposure
+silver_table: silver.dbo.claim_exposure
+description: One potential payment line within a claim, tied to a coverage and a claimant, with its own assignment, close,
+  reopen and settlement dates.
+grain: one row per exposure (a coverage-level feature of a claim)
+business_key: claim_exposure_key
+acord:
+  concept: Claim exposure
+  fit: approximate
+  basis: analyst judgement; not checked against the ACORD model (licence unconfirmed)
+  reviewed: false
+  note: Draft fit. The ACORD licence is unconfirmed, so fit is stated as exact, approximate or missing and must be confirmed
+    by the canonical SME. Never describe this model as ACORD certified.
+profile:
+  profiled_at: '2026-12-10'
+  rows: 100
+  business_key_distinct: 100
+  note: Synthetic prototype data (100 rows per table). No NULL keys, dates or amounts.
+columns:
+- name: claim_exposure_key
+  type: varchar
+  meaning: Canonical key of the claim exposure.
+  role: business_key
+  classification: internal
+  gold:
+    use: candidate
+- name: claim_exposure_id
+  type: varchar
+  meaning: Source system identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: claim_exposure_public_id
+  type: varchar
+  meaning: Source public identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: claim_key
+  type: varchar
+  meaning: Claim the exposure belongs to.
+  role: foreign_key
+  classification: internal
+  gold:
+    use: candidate
+- name: claim_id
+  type: varchar
+  meaning: Source system identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: coverage_key
+  type: varchar
+  meaning: Coverage the exposure is paid under.
+  role: foreign_key
+  classification: internal
+  gold:
+    use: candidate
+- name: coverage_id
+  type: varchar
+  meaning: Source system identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: exposure_type_code
+  type: varchar
+  meaning: Exposure type (coded).
+  role: code
+  classification: internal
+  code_list: CL-CLAIMS.exposure_type
+  gold:
+    use: candidate
+- name: loss_category_code
+  type: varchar
+  meaning: Loss category (coded).
+  role: code
+  classification: internal
+  code_list: CL-CLAIMS.loss_category
+  gold:
+    use: candidate
+- name: state_province_code
+  type: varchar
+  meaning: State or province (coded).
+  role: code
+  classification: internal
+  code_list: CL-CLAIMS.state_province
+  gold:
+    use: candidate
+- name: jurisdiction_state_province_code
+  type: varchar
+  meaning: State or province whose law governs the claim (coded).
+  role: code
+  classification: internal
+  code_list: CL-CLAIMS.state_province
+  gold:
+    use: candidate
+- name: claimant_party_key
+  type: varchar
+  meaning: Claimant for this exposure.
+  role: foreign_key
+  classification: internal
+  null_means: not set (maps to the -1 Unknown member)
+  gold:
+    use: candidate
+- name: claimant_party_id
+  type: varchar
+  meaning: Source system identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: assigned_user_key
+  type: varchar
+  meaning: Internal user (adjuster) currently assigned.
+  role: foreign_key
+  classification: internal
+  null_means: not set (maps to the -1 Unknown member)
+  gold:
+    use: candidate
+- name: assigned_user_id
+  type: varchar
+  meaning: Source system identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: assigned_group_key
+  type: varchar
+  meaning: Group currently assigned.
+  role: foreign_key
+  classification: internal
+  null_means: not set (maps to the -1 Unknown member)
+  gold:
+    use: candidate
+- name: assigned_group_id
+  type: varchar
+  meaning: Source system identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: assignment_timestamp
+  type: datetime2
+  meaning: When the current assignment was made.
+  role: date
+  classification: internal
+  gold:
+    use: candidate
+- name: assignment_status_code
+  type: varchar
+  meaning: Status of the current assignment (coded).
+  role: code
+  classification: internal
+  code_list: CL-CLAIMS.assignment_status
+  gold:
+    use: candidate
+- name: closed_timestamp
+  type: datetime2
+  meaning: When it was closed.
+  role: date
+  classification: internal
+  gold:
+    use: candidate
+- name: reopened_timestamp
+  type: datetime2
+  meaning: When it was last reopened.
+  role: date
+  classification: internal
+  null_means: never reopened
+  gold:
+    use: candidate
+- name: settlement_timestamp
+  type: datetime2
+  meaning: When the exposure was settled.
+  role: date
+  classification: internal
+  gold:
+    use: candidate
+- name: create_timestamp
+  type: datetime2
+  meaning: When the source row was created (audit).
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+- name: update_timestamp
+  type: datetime2
+  meaning: When the source row was last updated (audit).
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+- name: source_system
+  type: varchar
+  meaning: Source system the row came from (lineage), for example ClaimCenter.
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+- name: load_timestamp
+  type: datetime2
+  meaning: When the row was loaded into silver (audit).
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+relationships:
+- column: claim_key
+  references: CE-CLAIM.claim_key
+  cardinality: many_to_one
+  optional: false
+  profile:
+    matched: 0
+    set: 100
+  issue: 0 of 100 rows join; unmatched rows map to the -1 Unknown member and must be reported, or the fact is blocked if
+    this is its anchor
+- column: coverage_key
+  references: CE-COVERAGE.coverage_key
+  cardinality: many_to_one
+  optional: false
+  profile:
+    matched: 100
+    set: 100
+- column: claimant_party_key
+  references: CE-PARTY.party_key
+  cardinality: many_to_one
+  optional: true
+  profile:
+    matched: 100
+    set: 100
+- column: assigned_user_key
+  references: CE-USER.user_key
+  cardinality: many_to_one
+  optional: true
+  profile:
+    matched: 0
+    set: 100
+  issue: 0 of 100 rows join; unmatched rows map to the -1 Unknown member and must be reported, or the fact is blocked if
+    this is its anchor
+- column: assigned_group_key
+  references: CE-GROUP.group_key
+  cardinality: many_to_one
+  optional: true
+  profile:
+    matched: 0
+    set: 100
+  issue: 0 of 100 rows join; unmatched rows map to the -1 Unknown member and must be reported, or the fact is blocked if
+    this is its anchor

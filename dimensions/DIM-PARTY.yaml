@@ -1,0 +1,31 @@
+id: DIM-PARTY
+title: Party dimension (role-playing)
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+subject_area: claims
+gold_name: claims_dim_party
+build_state: built
+acord: {concept: Party, fit: approximate, basis: analyst judgement; not checked against the ACORD model (licence unconfirmed), reviewed: false}
+grain: one row per canonical party
+business_key: party_key
+surrogate_key: party_sk
+source_entities: [CE-PARTY]
+scd_type: 1
+unknown_member: {key: -1, label_column: party_name, label: (Unknown)}
+conformed: true
+roles:
+- {role: insured, fact_column: insured_party_sk, source: CE-CLAIM.insured_party_key}
+- {role: claimant, fact_column: claimant_party_sk, source: CE-CLAIM.claimant_party_key}
+- {role: exposure_claimant, fact_column: claimant_party_sk, source: CE-CLAIM-EXPOSURE.claimant_party_key, note: planned}
+attributes:
+- {name: party_key, source: CE-PARTY.party_key, type: varchar, business_name: Party key}
+- {name: party_name, source: 'COALESCE(CE-PARTY.full_name, first_name + last_name)', type: varchar, business_name: Party name,
+   display: true, classification: pii,
+   pii_decision: {status: open, keep_in_gold: true, approved_by: null, decision: 'Kept as in the current star until the Trust Layer owner decides mask, tokenize or exclude (personal data)'}}
+- {name: party_type_code, source: CE-PARTY.party_type_code, type: varchar, business_name: Party type, code_list: CL-CLAIMS.party_type}
+excluded:
+- {columns: [email_address_1, email_address_2, work_phone, home_phone, cell_phone, fax_phone, date_of_birth, tax_id, license_number],
+   reason: personal data (DR-009)}
+data_quality: 'CE-CLAIM.insured_party_key and claimant_party_key join 0 of 100 today: every claim maps to the Unknown party.'
+rules: [DR-003, DR-004, DR-009]

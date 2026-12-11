@@ -1,0 +1,15 @@
+id: DR-003
+title: Integer surrogate keys on every dimension; business key kept
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+severity: must
+applies_to: [dimension, fact]
+rule: >-
+  Each dimension has an INT surrogate key named <dimension>_sk (dates use date_key as yyyymmdd) and keeps the canonical
+  business key as an attribute. Facts carry only surrogate keys to dimensions, never canonical keys. On a full rebuild
+  platform the keys are regenerated each run (ROW_NUMBER over a deterministic order ending in the business key), so
+  nothing outside gold may store a surrogate key; join across builds by business key.
+check: Each dimension has one unique, non-null surrogate key and its business key; facts carry no business-key columns except degenerate ids (date keys are surrogate keys).
+rationale: Small integer keys make joins fast and let the Unknown member exist; keeping the business key keeps lineage.
+keywords: [surrogate key, business key, natural key, sk, row_number]

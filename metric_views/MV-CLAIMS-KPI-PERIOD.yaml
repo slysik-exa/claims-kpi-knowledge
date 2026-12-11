@@ -1,0 +1,52 @@
+# Metric view: the certified KPI layer over the star. KPIs cite its columns; the semantic model mirrors it.
+id: MV-CLAIMS-KPI-PERIOD
+title: Claims KPIs by month, quarter and year
+version: 0.1.0
+status: draft
+owner: Ontology Builder owner (to be named)
+subject_area: claims
+gold_name: gold.claims_mv_kpi_period
+build_state: built
+object_type: view
+sql_source: warehouse/synapse/metrics.sql
+grain: >-
+  one row per period (period_grain month, quarter or year): months from the month of the first reported date,
+  quarters and years from 1 January of that year, up to the last event date
+facts: [FACT-CLAIM]
+dimensions:
+- {dimension: DIM-DATE, use: period calendar (year_month, quarter_label, year)}
+time:
+  period_columns: [period_grain, period_label, period_start, period_end]
+  period_rule: half-open [period_start, period_end) (BR-001)
+  as_of_column: as_of_date
+  as_of_rule: as_of_date = last day of the period; as-of KPIs are evaluated at that date (BR-003)
+depends_on:
+- {object: gold.claims_fn_kpi_period, parameters: [period_start, period_end], kind: period}
+- {object: gold.claims_fn_kpi_as_of, parameters: [as_of], kind: as_of}
+measures:
+- {name: total_claims, kpi: SLD-001, kind: period, expression: count of claims with reported_date in the period, unit: count}
+- {name: closed_claims, kpi: SLD-003, kind: period, expression: count of claims with close_date in the period, unit: count}
+- {name: reopened_claims, kind: period, expression: count of claims with reopen_date in the period, unit: count,
+   note: input to SLD-005 and SLD-006}
+- {name: closing_ratio_pct, kpi: SLD-005, kind: period, expression: 'closed_claims * 100 / (total_claims + reopened_claims)',
+   unit: percent, additivity: non_additive}
+- {name: reopen_rate_pct, kpi: SLD-006, kind: period, expression: reopened_claims * 100 / closed_claims, unit: percent,
+   additivity: non_additive}
+- {name: median_days_to_close, kpi: SLD-007, kind: period, expression: median days_to_close of claims closed in the period,
+   unit: days, additivity: non_additive}
+- {name: open_claims, kpi: SLD-002, kind: as_of, expression: 'reported_date <= as_of AND (close_date IS NULL OR close_date > as_of)',
+   unit: count, additivity: semi_additive}
+- {name: pending_claims, kpi: SLD-004, kind: as_of, expression: open claims with coverage_in_question = 1, unit: count,
+   null_rule: NULL when coverage_in_question is empty (input missing), never 0}
+- {name: aged_open_claims_pct, kpi: SLD-008, kind: as_of, expression: open claims older than 365 days * 100 / open claims,
+   unit: percent, additivity: non_additive}
+- {name: avg_adjuster_caseload, kpi: SLD-009, kind: as_of,
+   expression: open claims with an adjuster / distinct assigned adjusters, unit: claims per adjuster, additivity: non_additive}
+empty_rule: Every measure returns NULL when the fact is empty, never 0 (DR-016).
+semantic_model: Measures map one to one to the semantic model measures named in each KPI certified.dax_measure.
+acceptance:
+- {check: kpi_parity, expect: each KPI sql_reference equals the view column for every period}
+open_questions:
+- as_of_date is the start (00:00) of the last day, so claims reported or closed later that day are not counted as of the
+  period end. Decide whether as-of should be period_end (exclusive) instead.
+- Breakdowns (by adjuster, group, loss profile) are not in the view; add a second view per dimension when a KPI needs one.

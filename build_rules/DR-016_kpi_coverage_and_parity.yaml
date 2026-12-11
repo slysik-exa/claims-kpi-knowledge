@@ -1,0 +1,15 @@
+id: DR-016
+title: The star must cover every approved KPI and match its reference SQL
+version: 0.1.0
+status: draft
+owner: Ontology Builder owner (to be named)
+severity: must
+applies_to: [fact, metric_view, kpi]
+rule: >-
+  For each approved KPI in the subject area, the star provides what its requires block names (fact, measures,
+  dimensions and date role). After a build, each KPI's sql_reference and the certified metric view column return the
+  same value for every period in the data (KPI parity). A KPI whose inputs are missing returns NULL, never 0.
+  An approved KPI cannot depend on a blocked fact or a blocked column.
+check: Every requires reference resolves; the parity test passes for every approved KPI.
+rationale: The star exists to answer the governed KPIs; parity proves it does.
+keywords: [KPI, coverage, parity, requires, certified, metric view]

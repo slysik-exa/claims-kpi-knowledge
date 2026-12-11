@@ -1,0 +1,244 @@
+# Code lists for the claims canonical entities. Labels come from the source typelists; never invented.
+id: CL-CLAIMS
+title: Claims code lists (typelists)
+version: 0.1.0
+status: draft
+owner: Canonical SME (to be named)
+subject_area: claims
+labels_source: ClaimCenter typelists (not yet loaded into canonical silver)
+rule: 'Codes are decoded only from this file. A list with labels_status missing has no labels: show the code and flag it,
+  never invent a label (BR-009, DR-010). Each value, once known: code, label, acord_code, active.'
+profile_note: Silver holds synthetic numeric codes (each value appears about once in 100 rows), so the profile says nothing
+  about the real lists.
+lists:
+- name: activity_class
+  used_by:
+  - CE-CLAIM-ACTIVITY.activity_class_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: activity_status
+  used_by:
+  - CE-CLAIM-ACTIVITY.status_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: activity_subtype
+  used_by:
+  - CE-CLAIM-ACTIVITY.activity_subtype_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: activity_type
+  used_by:
+  - CE-CLAIM-ACTIVITY.activity_type_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: approval_status
+  used_by:
+  - CE-CLAIM-FINANCIAL-TRANSACTION-SET.approval_status_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: assignment_status
+  used_by:
+  - CE-CLAIM.assignment_status_code
+  - CE-CLAIM-EXPOSURE.assignment_status_code
+  - CE-CLAIM-MATTER.assignment_status_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: catastrophe_type
+  used_by:
+  - CE-CATASTROPHE.catastrophe_type_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: cost_category
+  used_by:
+  - CE-CLAIM-FINANCIAL-TRANSACTION.cost_category_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: cost_type
+  used_by:
+  - CE-CLAIM-FINANCIAL-TRANSACTION.cost_type_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: country
+  used_by:
+  - CE-LOCATION.country_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: coverage_basis
+  used_by:
+  - CE-COVERAGE.coverage_basis_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: coverage_subtype
+  used_by:
+  - CE-COVERAGE.coverage_subtype_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: coverage_type
+  used_by:
+  - CE-COVERAGE.coverage_type_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: created_via
+  used_by:
+  - CE-CLAIM-FINANCIAL-TRANSACTION-SET.created_via_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: currency
+  used_by:
+  - CE-CLAIM.currency_code
+  - CE-POLICY.currency_code
+  - CE-COVERAGE.currency_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: document_status
+  used_by:
+  - CE-CLAIM-DOCUMENT.document_status_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: exposure_type
+  used_by:
+  - CE-CLAIM-EXPOSURE.exposure_type_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: group_type
+  used_by:
+  - CE-GROUP.group_type_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: license_state
+  used_by:
+  - CE-PARTY.license_state_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: line_category
+  used_by:
+  - CE-CLAIM-FINANCIAL-TRANSACTION-LINE.line_category_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: line_of_business
+  used_by:
+  - CE-CLAIM.line_of_business_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: location_type
+  used_by:
+  - CE-LOCATION.location_type_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: loss_category
+  used_by:
+  - CE-CLAIM-EXPOSURE.loss_category_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: loss_cause
+  used_by:
+  - CE-CLAIM.loss_cause_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: loss_type
+  used_by:
+  - CE-CLAIM.loss_type_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: matter_type
+  used_by:
+  - CE-CLAIM-MATTER.matter_type_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: party_status
+  used_by:
+  - CE-PARTY.status_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: party_type
+  used_by:
+  - CE-PARTY.party_type_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: payment_type
+  used_by:
+  - CE-CLAIM-FINANCIAL-TRANSACTION.payment_type_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: policy_source
+  used_by:
+  - CE-POLICY.policy_source_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: policy_status
+  used_by:
+  - CE-POLICY.status_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: policy_type
+  used_by:
+  - CE-POLICY.policy_type_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: priority
+  used_by:
+  - CE-CLAIM-ACTIVITY.priority_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: security_type
+  used_by:
+  - CE-CLAIM-NOTE.security_type_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: state_province
+  used_by:
+  - CE-CLAIM.state_province_code
+  - CE-CLAIM.jurisdiction_state_province_code
+  - CE-LOCATION.state_province_code
+  - CE-COVERAGE.state_province_code
+  - CE-CLAIM-EXPOSURE.state_province_code
+  - CE-CLAIM-EXPOSURE.jurisdiction_state_province_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: subtype
+  used_by:
+  - CE-CLAIM-FINANCIAL-TRANSACTION-SET.subtype_code
+  labels_status: missing
+  acord_code_list: null
+  values: []
+- name: transaction_status
+  used_by:
+  - CE-CLAIM-FINANCIAL-TRANSACTION.transaction_status_code
+  labels_status: missing
+  acord_code_list: null
+  values: []

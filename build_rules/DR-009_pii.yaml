@@ -1,0 +1,17 @@
+id: DR-009
+title: Personal and sensitive data stays out of gold unless approved
+version: 0.1.0
+status: draft
+owner: Trust Layer owner (to be named)
+severity: must
+applies_to: [dimension, fact]
+rule: >-
+  Columns classified pii (names, contact details, dates of birth, tax and licence ids, street addresses, note
+  bodies) or sensitive (free text, account and postal numbers) are excluded from gold by default. One may reach
+  gold only with a pii_decision {status, keep_in_gold, decision, approved_by}: status approved (approved_by named),
+  or status open with keep_in_gold true, which keeps the reference design as it is while the Trust Layer owner
+  decides. Every open decision is listed as an open question. Never drop a column an approved KPI needs (BR-009
+  needs adjuster names).
+check: No pii or sensitive column reaches gold without a pii_decision; approved decisions name the approver.
+rationale: Gold feeds agents and reports with wide access; personal data there is a privacy and compliance risk.
+keywords: [PII, personal data, privacy, masking, sensitive, GDPR]

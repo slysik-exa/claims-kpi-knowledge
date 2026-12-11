@@ -1,0 +1,227 @@
+# Canonical entity contract: what the Star Schema Builder may read from canonical silver.
+# Generated from the silver catalog on 2026-12-10, then reviewed. Edit by pull request; bump version on meaning changes.
+id: CE-CLAIM-NOTE
+title: Canonical claim note
+version: 0.1.0
+status: draft
+owner: Canonical SME (to be named)
+subject_area: claims
+entity: claim_note
+silver_table: silver.dbo.claim_note
+description: A note written on a claim by a user; the body is free text and may hold personal data.
+grain: one row per note
+business_key: claim_note_key
+acord:
+  concept: Claim note
+  fit: approximate
+  basis: analyst judgement; not checked against the ACORD model (licence unconfirmed)
+  reviewed: false
+  note: Draft fit. The ACORD licence is unconfirmed, so fit is stated as exact, approximate or missing and must be confirmed
+    by the canonical SME. Never describe this model as ACORD certified.
+profile:
+  profiled_at: '2026-12-10'
+  rows: 100
+  business_key_distinct: 100
+  note: Synthetic prototype data (100 rows per table). No NULL keys, dates or amounts.
+columns:
+- name: claim_note_key
+  type: varchar
+  meaning: Canonical key of the claim note.
+  role: business_key
+  classification: internal
+  gold:
+    use: candidate
+- name: claim_note_id
+  type: varchar
+  meaning: Source system identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: claim_note_public_id
+  type: varchar
+  meaning: Source public identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: claim_key
+  type: varchar
+  meaning: Claim the note is on.
+  role: foreign_key
+  classification: internal
+  gold:
+    use: candidate
+- name: claim_id
+  type: varchar
+  meaning: Source system identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: claim_exposure_key
+  type: varchar
+  meaning: Exposure the note is on, if any.
+  role: foreign_key
+  classification: internal
+  null_means: not set (maps to the -1 Unknown member)
+  gold:
+    use: candidate
+- name: claim_exposure_id
+  type: varchar
+  meaning: Source system identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: claim_matter_key
+  type: varchar
+  meaning: Matter the note is on, if any.
+  role: foreign_key
+  classification: internal
+  null_means: not set (maps to the -1 Unknown member)
+  gold:
+    use: candidate
+- name: claim_matter_id
+  type: varchar
+  meaning: Source system identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: claim_contact_key
+  type: varchar
+  meaning: Canonical key of the claim contact (no canonical contract yet).
+  role: foreign_key
+  classification: internal
+  null_means: not set (maps to the -1 Unknown member)
+  gold:
+    use: candidate
+- name: claim_contact_id
+  type: varchar
+  meaning: Source system identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: author_user_key
+  type: varchar
+  meaning: User who wrote the note.
+  role: foreign_key
+  classification: internal
+  gold:
+    use: candidate
+- name: author_user_id
+  type: varchar
+  meaning: Source system identifier (lineage).
+  role: source_id
+  classification: internal
+  gold:
+    use: exclude
+- name: authoring_timestamp
+  type: datetime2
+  meaning: When the note was written.
+  role: date
+  classification: internal
+  gold:
+    use: candidate
+- name: subject
+  type: varchar
+  meaning: Note subject line.
+  role: free_text
+  classification: sensitive
+  gold:
+    use: exclude
+- name: body
+  type: varchar
+  meaning: Note text; free text that may hold personal data.
+  role: free_text
+  classification: pii
+  gold:
+    use: exclude
+    reason: personal data (DR-009)
+- name: is_confidential
+  type: bit
+  meaning: 1 when the note is confidential.
+  role: flag
+  classification: internal
+  gold:
+    use: candidate
+- name: security_type_code
+  type: varchar
+  meaning: Security classification of the note (coded).
+  role: code
+  classification: internal
+  code_list: CL-CLAIMS.security_type
+  gold:
+    use: candidate
+- name: create_timestamp
+  type: datetime2
+  meaning: When the source row was created (audit).
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+- name: update_timestamp
+  type: datetime2
+  meaning: When the source row was last updated (audit).
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+- name: source_system
+  type: varchar
+  meaning: Source system the row came from (lineage), for example ClaimCenter.
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+- name: load_timestamp
+  type: datetime2
+  meaning: When the row was loaded into silver (audit).
+  role: audit
+  classification: internal
+  gold:
+    use: exclude
+relationships:
+- column: claim_key
+  references: CE-CLAIM.claim_key
+  cardinality: many_to_one
+  optional: false
+  profile:
+    matched: 100
+    set: 100
+- column: claim_exposure_key
+  references: CE-CLAIM-EXPOSURE.claim_exposure_key
+  cardinality: many_to_one
+  optional: true
+  profile:
+    matched: 0
+    set: 100
+  issue: 0 of 100 rows join; unmatched rows map to the -1 Unknown member and must be reported, or the fact is blocked if
+    this is its anchor
+- column: claim_matter_key
+  references: CE-CLAIM-MATTER.claim_matter_key
+  cardinality: many_to_one
+  optional: true
+  profile:
+    matched: 0
+    set: 100
+  issue: 0 of 100 rows join; unmatched rows map to the -1 Unknown member and must be reported, or the fact is blocked if
+    this is its anchor
+- column: claim_contact_key
+  references: silver.dbo.claim_contact.claim_contact_key
+  cardinality: many_to_one
+  optional: true
+  profile:
+    matched: 0
+    set: 100
+  issue: 0 of 100 rows join; unmatched rows map to the -1 Unknown member and must be reported, or the fact is blocked if
+    this is its anchor
+- column: author_user_key
+  references: CE-USER.user_key
+  cardinality: many_to_one
+  optional: false
+  profile:
+    matched: 100
+    set: 100

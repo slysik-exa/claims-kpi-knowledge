@@ -1,0 +1,46 @@
+# Template: fact. Copy to facts/FACT-<PROCESS>.yaml. Declare the grain before anything else (DR-001).
+id: FACT-<PROCESS>
+title: <Process> fact
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+subject_area: <area>
+gold_name: <area>_fact_<process>
+business_process: <the process measured>
+fact_type: transaction        # transaction | periodic_snapshot | accumulating_snapshot | factless
+grain: one row per <thing>
+grain_source: {entity: CE-<TABLE>, key: <table>_key}
+readiness:
+  state: ready                # built | ready | blocked (blocked needs blockers)
+  checked_at: 'YYYY-MM-DD'
+  blockers: []
+milestones:                   # accumulating snapshots only
+- {name: <event>, source: CE-<TABLE>.<event>_timestamp, timestamp_column: <event>_date, date_key: <event>_date_key}
+dimensions:
+- {dimension: DIM-<ANCHOR>, fk: <anchor>_sk, source: CE-<TABLE>.<anchor>_key, join: inner, required: true, profile: 100/100}
+- {dimension: DIM-<OTHER>, role: <role>, fk: <role>_sk, source: CE-<TABLE>.<other>_key, join: left_unknown, profile: 0/0}
+- {dimension: DIM-DATE, role: <event>, fk: <event>_date_key, source: CE-<TABLE>.<event>_timestamp}
+degenerate_dimensions:
+- {name: <id>, source: CE-<TABLE>.<id>}
+measures:
+- name: <thing>_count
+  expression: 1 on every row
+  source_columns: []
+  additivity: additive        # additive | semi_additive (+ non_additive_over) | non_additive (+ aggregate_with)
+  unit: count
+- name: <amount>
+  expression: <how, from silver>
+  source_columns: [CE-<TABLE>.<amount>]
+  additivity: additive
+  unit: <currency>
+derived_columns:
+- {name: is_<state>, type: bit, expression: <rule>, meaning: <and when not to use it>}
+dq_flags:
+- {name: is_<check>_valid, rule: <rule>, action: keep the row and flag it (DR-014)}
+acceptance:
+- {check: row_count, expect: fact rows equal CE-<TABLE> rows}
+- {check: unique_key, expect: grain key unique}
+- {check: anchor, expect: no row with <anchor>_sk = -1}
+- {check: orphans, expect: rows mapped to -1 reported per foreign key}
+unlocks_kpis: []
+open_questions: []

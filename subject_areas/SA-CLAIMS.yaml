@@ -1,0 +1,96 @@
+# Subject area: the map of the claims star. The Star Schema Builder reads this first to plan which facts to build.
+id: SA-CLAIMS
+title: Claims subject area
+version: 0.1.0
+status: draft
+owner: Claims Operations SME and data architect (to be named)
+subject_area: claims
+gold_prefix: claims_
+platform: PLATFORM-SYNAPSE-SERVERLESS
+reference_design: RD-STAR-CLAIMS-SYN
+description: >-
+  Claim handling from first notice of loss to close and reopen, with the processes around it: exposures,
+  financial transactions (reserves, payments, recoveries), legal matters, diary activities, notes and documents.
+canonical_entities: [CE-CLAIM, CE-POLICY, CE-PARTY, CE-USER, CE-GROUP, CE-CATASTROPHE, CE-LOCATION, CE-COVERAGE,
+  CE-CLAIM-EXPOSURE, CE-CLAIM-FINANCIAL-TRANSACTION, CE-CLAIM-FINANCIAL-TRANSACTION-LINE, CE-CLAIM-FINANCIAL-TRANSACTION-SET,
+  CE-CLAIM-MATTER, CE-CLAIM-ACTIVITY, CE-CLAIM-DOCUMENT, CE-CLAIM-NOTE]
+code_lists: [CL-CLAIMS]
+profile_note: >-
+  Join rates and data quality come from 100-row synthetic prototype data (profiled 2026-12-10). They decide readiness
+  today; they are not production evidence. Re-profile on real data before approving any fact.
+uncontracted_entities:
+  # Silver tables with no canonical contract yet. Do not design a fact on one; draft its contract first.
+- {entity: claim_contact, scope: parties on a claim}
+- {entity: claim_contact_role, scope: the role each party plays on a claim (factless fact or bridge)}
+- {entity: party_role, scope: party roles outside claims}
+- {entity: claim_incident, scope: incident details per claim}
+- {entity: claim_indicator, scope: claim flags}
+- {entity: claim_info, scope: extra claim attributes}
+- {entity: claim_damage_information, scope: damage details}
+- {entity: claim_negotiation, scope: settlement negotiations}
+- {entity: claim_service_request, scope: vendor service requests}
+- {entity: claim_financial_transaction_offset, scope: reversals and offsets of claim transactions}
+- {entity: reserve_line, scope: reserve lines}
+- {entity: disbursement, scope: payments issued}
+- {entity: disbursement_payee, scope: who a payment went to}
+- {entity: subrogation, scope: subrogation recoveries}
+- {entity: subrogation_summary, scope: subrogation summary per claim}
+- {entity: deductible, scope: deductibles applied}
+- {entity: insurable_object, scope: insured objects (vehicles, buildings)}
+- {entity: property_interest, scope: interests in insured property}
+- {entity: invoice, scope: vendor invoices}
+- {entity: invoice_line, scope: vendor invoice lines}
+- {entity: bulk_invoice, scope: bulk vendor invoices}
+- {entity: bulk_invoice_item, scope: bulk invoice items}
+- {entity: document, scope: documents outside claims}
+- {entity: financial_transaction, scope: non-claim financial transactions}
+- {entity: financial_transaction_line, scope: non-claim financial transaction lines}
+- {entity: financial_transaction_offset, scope: non-claim offsets}
+- {entity: financial_transaction_set, scope: non-claim transaction sets}
+- {entity: policy_endorsement, scope: policy changes}
+- {entity: policy_location, scope: locations on a policy}
+- {entity: producer, scope: agents and brokers}
+- {entity: producer_license, scope: producer licences}
+- {entity: producer_location, scope: producer offices}
+business_processes:
+- {process: Claim lifecycle, fact: FACT-CLAIM, fact_type: accumulating_snapshot, readiness: built}
+- {process: Open claim inventory, fact: FACT-CLAIM-MONTH, fact_type: periodic_snapshot, readiness: ready}
+- {process: Claim financials, fact: FACT-FINANCIAL-TRANSACTION, fact_type: transaction, readiness: blocked}
+- {process: Exposure handling, fact: FACT-EXPOSURE, fact_type: accumulating_snapshot, readiness: blocked}
+- {process: Litigation, fact: FACT-MATTER, fact_type: accumulating_snapshot, readiness: ready}
+- {process: Diary management, fact: FACT-ACTIVITY, fact_type: accumulating_snapshot, readiness: blocked}
+- {process: Claim notes, fact: FACT-NOTE, fact_type: transaction, readiness: ready}
+- {process: Correspondence, fact: FACT-DOCUMENT, fact_type: transaction, readiness: ready}
+conformed_dimensions: [DIM-DATE, DIM-CLAIM, DIM-POLICY, DIM-PARTY, DIM-USER, DIM-GROUP, DIM-CATASTROPHE, DIM-LOCATION,
+  DIM-COVERAGE, DIM-EXPOSURE, DIM-MATTER]
+local_dimensions: [DIM-LOSS-PROFILE, DIM-FINANCIAL-PROFILE, DIM-ACTIVITY-PROFILE, DIM-DOCUMENT-PROFILE]
+bus_matrix:
+  # x = joins; a role name = joins in that role; blank = no join
+  FACT-CLAIM: {DIM-DATE: 'loss, reported, close, reopen', DIM-CLAIM: x, DIM-POLICY: x, DIM-PARTY: 'insured, claimant',
+    DIM-USER: assigned_adjuster, DIM-GROUP: x, DIM-CATASTROPHE: x, DIM-LOCATION: loss_location, DIM-LOSS-PROFILE: x}
+  FACT-CLAIM-MONTH: {DIM-DATE: month_end, DIM-CLAIM: x, DIM-POLICY: x, DIM-USER: assigned_adjuster, DIM-GROUP: x,
+    DIM-LOSS-PROFILE: x}
+  FACT-FINANCIAL-TRANSACTION: {DIM-DATE: booking, DIM-CLAIM: x, DIM-POLICY: x, DIM-COVERAGE: via exposure, DIM-EXPOSURE: x,
+    DIM-USER: requesting_user, DIM-FINANCIAL-PROFILE: x}
+  FACT-EXPOSURE: {DIM-DATE: 'assignment, close, reopen, settlement', DIM-CLAIM: x, DIM-EXPOSURE: x, DIM-COVERAGE: x, DIM-PARTY: exposure_claimant,
+    DIM-USER: assigned_adjuster, DIM-GROUP: x}
+  FACT-MATTER: {DIM-DATE: 'filed, close', DIM-CLAIM: x, DIM-MATTER: x, DIM-USER: assigned_adjuster, DIM-GROUP: x}
+  FACT-ACTIVITY: {DIM-DATE: 'assignment, target, close', DIM-CLAIM: x, DIM-EXPOSURE: x, DIM-MATTER: x,
+    DIM-USER: 'assigned_adjuster, close_user', DIM-GROUP: x, DIM-ACTIVITY-PROFILE: x}
+  FACT-NOTE: {DIM-DATE: authoring, DIM-CLAIM: x, DIM-EXPOSURE: x, DIM-MATTER: x, DIM-USER: note_author}
+  FACT-DOCUMENT: {DIM-DATE: created, DIM-CLAIM: x, DIM-EXPOSURE: x, DIM-MATTER: x, DIM-DOCUMENT-PROFILE: x}
+metric_views: [MV-CLAIMS-KPI-PERIOD]
+kpis: [SLD-001, SLD-002, SLD-003, SLD-004, SLD-005, SLD-006, SLD-007, SLD-008, SLD-009]
+build_rules: [DR-001, DR-002, DR-003, DR-004, DR-005, DR-006, DR-007, DR-008, DR-009, DR-010, DR-011, DR-012, DR-013,
+  DR-014, DR-015, DR-016, DR-017]
+approvals:
+- {role: Canonical SME, approves: canonical entity contracts and code lists}
+- {role: Data architect, approves: facts, dimensions, build rules and the bus matrix}
+- {role: Claims Operations SME, approves: KPIs and business rules}
+- {role: Trust Layer owner, approves: PII decisions}
+open_questions:
+- Silver join defects block three facts (exposure to claim, transaction line to transaction, activity to claim, all 0 of 100).
+- Code list labels are missing for every code; reports show codes only.
+- No status or assignment history in silver, so month-end adjuster and status are current values (DR-011).
+- PII decision for party and user names (DR-009).
+- ACORD fits are drafts and the ACORD licence is unconfirmed.

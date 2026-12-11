@@ -1,0 +1,34 @@
+# Star-building glossary. audience: build routes these terms to the star index only, so the KPI question agent
+# never reads about facts that are not built yet.
+id: GLOSSARY-STAR
+title: Claims star-building glossary
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+subject_area: claims
+audience: build
+terms:
+- term: Exposure
+  meaning: One potential payment line within a claim, tied to a coverage and a claimant. Canonical entity CE-CLAIM-EXPOSURE; planned fact FACT-EXPOSURE (not built).
+- term: Coverage
+  meaning: A coverage on a policy with its limits and deductible. Canonical entity CE-COVERAGE; planned dimension DIM-COVERAGE (not built).
+- term: Reserve
+  meaning: Money set aside for the expected cost of a claim. Reserve transactions change the outstanding reserve. Planned fact FACT-FINANCIAL-TRANSACTION (blocked).
+- term: Payment
+  meaning: Money paid out on a claim or exposure. Planned measure paid_amount on FACT-FINANCIAL-TRANSACTION (blocked).
+- term: Recovery
+  meaning: Money recovered on a claim, for example salvage or subrogation. Planned measure recovery_amount (blocked).
+- term: Incurred
+  meaning: Paid plus outstanding reserve, net of recoveries when the business defines it so. Computed in a metric view, never stored; definition to confirm with the claims finance SME.
+- term: Legal matter
+  meaning: A lawsuit, arbitration or hearing attached to a claim. Canonical entity CE-CLAIM-MATTER; planned fact FACT-MATTER.
+- term: Diary / activity
+  meaning: A task on a claim with a due date (target_date) and a completion date (close_date). Canonical entity CE-CLAIM-ACTIVITY; planned fact FACT-ACTIVITY (blocked).
+- term: Claim note
+  meaning: A note written on a claim by a user. Canonical entity CE-CLAIM-NOTE; planned fact FACT-NOTE.
+- term: Canonical silver
+  meaning: The governed, source-agnostic silver tables (silver.dbo) that gold is built from, described by the CE-* contracts.
+- term: Gold star
+  meaning: The facts and dimensions built from canonical silver for KPIs and reports (gold.claims_*).
+- term: Readiness
+  meaning: Whether a fact is built, ready (can be built) or blocked (a required join under 95 percent or its grain source missing), per DR-013.

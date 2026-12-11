@@ -1,0 +1,14 @@
+id: DR-015
+title: Explicit types and casts for every column
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+severity: must
+applies_to: [fact, dimension]
+rule: >-
+  Every gold column has an explicit type in the design and an explicit CAST in the SQL: keys INT, flags BIT,
+  timestamps DATETIME2(3), dates DATE, amounts DECIMAL(18,2), counts INT, labels VARCHAR(n) with a stated length.
+  Never rely on the type inferred from Parquet or from an expression.
+check: The generated SQL casts every column; external table types match the design.
+rationale: Inferred types drift between builds (VARCHAR(8000), FLOAT) and break the semantic model and KPI SQL.
+keywords: [type, cast, decimal, datetime2, schema]

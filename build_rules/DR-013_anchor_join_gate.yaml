@@ -1,0 +1,17 @@
+id: DR-013
+title: Block a fact when its required join is poor; report every orphan
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+severity: must
+applies_to: [fact]
+rule: >-
+  Readiness has two levels. A fact is blocked when its grain source is missing or a required (anchor) join, usually
+  to the claim, matches fewer than 95 percent of source rows (matched over all rows, so NULL keys count as misses);
+  a blocked fact is designed but not built. A required join is an inner join. A measure or column is blocked when
+  one of its inputs is missing (a silver column, a code label, a currency): the fact is still built, the column is
+  NULL with state blocked, and KPIs that need it return NULL (DR-016). Optional joins below 100 percent are built with
+  -1 and the unmatched count is reported per foreign key.
+check: Readiness is blocked when a required join profile is under 95 percent; required joins are inner; blocked columns are NULL; the build report lists orphans per key.
+rationale: A fact whose rows cannot reach the claim answers no claim question and hides a silver defect.
+keywords: [orphan, join rate, referential integrity, readiness, blocked, profile]

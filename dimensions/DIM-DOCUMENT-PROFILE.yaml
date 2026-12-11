@@ -1,0 +1,24 @@
+id: DIM-DOCUMENT-PROFILE
+title: Document profile junk dimension
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+subject_area: claims
+gold_name: claims_dim_document_profile
+build_state: planned
+dimension_type: junk
+acord: {concept: Document type, fit: approximate, basis: analyst judgement; not checked against the ACORD model (licence unconfirmed), reviewed: false}
+grain: one row per distinct combination of document status, file type and direction
+business_key: [document_status_code, mime_type, is_inbound]
+surrogate_key: document_profile_sk
+source_entities: [CE-CLAIM-DOCUMENT]
+scd_type: 1
+unknown_member: {key: -1, label_column: direction, label: (Unknown)}
+conformed: false
+attributes:
+- {name: document_status_code, source: CE-CLAIM-DOCUMENT.document_status_code, type: varchar, business_name: Document status,
+   code_list: CL-CLAIMS.document_status}
+- {name: mime_type, source: CE-CLAIM-DOCUMENT.mime_type, type: varchar, business_name: File type}
+- {name: direction, source: 'CASE is_inbound WHEN 1 THEN Inbound ELSE Outbound', type: varchar(10), business_name: Direction,
+   display: true, note: 'label derived from a flag, not a code list; used by SLD-016 (BR-012)'}
+rules: [DR-010]

@@ -1,0 +1,82 @@
+# Fact definition: grain, joins, measures and checks the Star Schema Builder needs to build one fact table.
+id: FACT-CLAIM
+title: Claim lifecycle fact
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+subject_area: claims
+gold_name: claims_fact_claim
+business_process: Claim handling lifecycle (report, close, reopen)
+fact_type: accumulating_snapshot
+grain: one row per claim
+grain_source: {entity: CE-CLAIM, key: claim_key}
+readiness:
+  state: built
+  checked_at: '2026-12-10'
+  blockers: []
+  reference_design: RD-STAR-CLAIMS-SYN
+milestones:
+- {name: loss, source: CE-CLAIM.loss_date, timestamp_column: loss_date, date_key: loss_date_key}
+- {name: reported, source: CE-CLAIM.reported_timestamp, timestamp_column: reported_date, date_key: reported_date_key}
+- {name: close, source: CE-CLAIM.closed_timestamp, timestamp_column: close_date, date_key: close_date_key, null_means: still open}
+- {name: reopen, source: CE-CLAIM.reopened_timestamp, timestamp_column: reopen_date, date_key: reopen_date_key, null_means: never reopened}
+dimensions:
+- {dimension: DIM-CLAIM, fk: claim_sk, source: CE-CLAIM.claim_key, join: inner, required: true, profile: 100/100}
+- {dimension: DIM-POLICY, fk: policy_sk, source: CE-CLAIM.policy_key, join: left_unknown, profile: 100/100}
+- {dimension: DIM-PARTY, role: insured, fk: insured_party_sk, source: CE-CLAIM.insured_party_key, join: left_unknown, profile: 0/100}
+- {dimension: DIM-PARTY, role: claimant, fk: claimant_party_sk, source: CE-CLAIM.claimant_party_key, join: left_unknown, profile: 0/100}
+- {dimension: DIM-USER, role: assigned_adjuster, fk: assigned_user_sk, source: CE-CLAIM.assigned_user_key, join: left_unknown,
+   profile: 100/100}
+- {dimension: DIM-GROUP, fk: assigned_group_sk, source: CE-CLAIM.assigned_group_key, join: left_unknown, profile: 100/100}
+- {dimension: DIM-CATASTROPHE, fk: catastrophe_sk, source: CE-CLAIM.catastrophe_key, join: left_unknown, profile: 0/100}
+- {dimension: DIM-LOCATION, role: loss_location, fk: loss_location_sk, source: CE-CLAIM.loss_location_key, join: left_unknown,
+   profile: 100/100}
+- {dimension: DIM-LOSS-PROFILE, fk: loss_profile_sk, source: 'CE-CLAIM.loss_cause_code, loss_type_code, line_of_business_code,
+   state_province_code', join: left_unknown}
+- {dimension: DIM-DATE, role: loss, fk: loss_date_key, source: CE-CLAIM.loss_date}
+- {dimension: DIM-DATE, role: reported, fk: reported_date_key, source: CE-CLAIM.reported_timestamp}
+- {dimension: DIM-DATE, role: close, fk: close_date_key, source: CE-CLAIM.closed_timestamp}
+- {dimension: DIM-DATE, role: reopen, fk: reopen_date_key, source: CE-CLAIM.reopened_timestamp}
+measures:
+- name: claim_count
+  expression: 1 on every row
+  source_columns: []
+  additivity: additive
+  type: int
+  unit: count
+  description: One per claim; sum it for any count of claims.
+- name: days_to_close
+  expression: DATEDIFF(DAY, reported_timestamp, closed_timestamp)
+  source_columns: [CE-CLAIM.reported_timestamp, CE-CLAIM.closed_timestamp]
+  additivity: non_additive
+  aggregate_with: median (PERCENTILE_CONT 0.5, BR-007); never sum
+  type: int
+  unit: days
+  null_means: claim still open
+- name: report_lag_days
+  expression: DATEDIFF(DAY, loss_date, reported_timestamp)
+  source_columns: [CE-CLAIM.loss_date, CE-CLAIM.reported_timestamp]
+  additivity: non_additive
+  aggregate_with: median or average; never sum
+  type: int
+  unit: days
+derived_columns:
+- {name: is_closed, type: bit, expression: closed_timestamp IS NOT NULL,
+   meaning: 'current state only; never use for point-in-time questions (BR-002)'}
+- {name: is_reopened, type: bit, expression: reopened_timestamp IS NOT NULL}
+- {name: coverage_in_question, type: bit, expression: CAST(NULL AS BIT), source: missing, state: blocked,
+   meaning: 'candidate pending rule for SLD-004; not in canonical silver, so built as NULL and SLD-004 returns NULL (DR-016)'}
+as_of_logic: Open, pending, aged and caseload KPIs are computed from the timestamps at an as-of date (BR-002, BR-003), not stored.
+dq_flags:
+- {name: is_date_sequence_valid, rule: 'loss <= reported <= closed <= reopened where set', action: keep the row and flag it (DR-014),
+   profile: '95 of 100 claims break the order and 46 have negative days_to_close (synthetic data, validation_report.md 2026-12-09)'}
+acceptance:
+- {check: row_count, expect: fact rows equal CE-CLAIM rows}
+- {check: anchor, expect: no row with claim_sk = -1}
+- {check: unique_key, expect: claim_sk unique}
+- {check: orphans, expect: rows mapped to -1 reported per foreign key}
+- {check: kpi_parity, expect: 'SLD-001 to SLD-009 reference SQL equals claims_mv_kpi_period on every period'}
+unlocks_kpis: [SLD-001, SLD-002, SLD-003, SLD-004, SLD-005, SLD-006, SLD-007, SLD-008, SLD-009]
+open_questions:
+- coverage_in_question is not in canonical silver, so SLD-004 Pending Claims returns NULL on the Synapse star.
+- Claim status and adjuster history need type 2 dimensions or a status history entity (DR-011).

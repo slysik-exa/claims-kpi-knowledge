@@ -1,0 +1,15 @@
+id: DR-008
+title: Declare additivity and the aggregation for every measure
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+severity: must
+applies_to: [measure, metric_view]
+rule: >-
+  Each measure states additivity: additive (sum over any dimension), semi_additive (not over the dimensions listed in
+  non_additive_over, usually date: take the last value) or non_additive (ratios, durations, amounts in mixed
+  currencies: state aggregate_with, for example median). Ratios and percentages are never stored as fact measures:
+  store the numerator and denominator and compute the ratio in the metric view.
+check: Every measure has additivity; semi_additive has non_additive_over; non_additive has aggregate_with.
+rationale: Summing a balance over months or a duration over claims gives a wrong number with no error.
+keywords: [additive, semi-additive, non-additive, measure, aggregation, ratio, balance]

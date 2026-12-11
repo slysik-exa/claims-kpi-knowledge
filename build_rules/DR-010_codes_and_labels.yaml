@@ -1,0 +1,15 @@
+id: DR-010
+title: Codes go to dimensions with labels from the code list; never invent labels
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+severity: must
+applies_to: [dimension]
+rule: >-
+  Low-cardinality codes on a fact source (cause, type, status, priority) go to a junk dimension of their combinations,
+  or to the entity dimension they describe. Labels come only from the code list (CL-*). When a list has labels_status
+  missing, keep the code, label it with the code itself, and record the gap. Never guess a label from a code value or
+  from general insurance knowledge (BR-009).
+check: Every *_code attribute names a code_list; no label exists that is not in the code list.
+rationale: An invented label is a confident wrong answer in every report that uses it.
+keywords: [code, typelist, label, junk dimension, lookup, decode]

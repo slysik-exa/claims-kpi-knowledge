@@ -1,0 +1,27 @@
+id: DIM-POLICY
+title: Policy dimension
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+subject_area: claims
+gold_name: claims_dim_policy
+build_state: built
+acord: {concept: Policy, fit: approximate, basis: analyst judgement; not checked against the ACORD model (licence unconfirmed), reviewed: false}
+grain: one row per canonical policy
+business_key: policy_key
+surrogate_key: policy_sk
+source_entities: [CE-POLICY]
+scd_type: 1
+unknown_member: {key: -1, label_column: policy_number, label: (Unknown)}
+conformed: true
+attributes:
+- {name: policy_key, source: CE-POLICY.policy_key, type: varchar, business_name: Policy key}
+- {name: policy_number, source: CE-POLICY.policy_number, type: varchar, business_name: Policy number, display: true}
+- {name: policy_type_code, source: CE-POLICY.policy_type_code, type: varchar, business_name: Policy type, code_list: CL-CLAIMS.policy_type}
+- {name: policy_status_code, source: CE-POLICY.status_code, type: varchar, business_name: Policy status, code_list: CL-CLAIMS.policy_status}
+- {name: policy_effective_date, source: CE-POLICY.effective_timestamp, type: date, business_name: Effective date}
+- {name: policy_expiration_date, source: CE-POLICY.expiration_timestamp, type: date, business_name: Expiration date}
+- {name: account_number, source: CE-POLICY.account_number, type: varchar, business_name: Account number, classification: sensitive,
+   pii_decision: {status: open, keep_in_gold: true, approved_by: null, decision: 'Kept as in the current star until the Trust Layer owner decides mask, tokenize or exclude (customer account number)'}}
+- {name: producer_code, source: CE-POLICY.producer_code, type: varchar, business_name: Producer code}
+rules: [DR-003, DR-004]

@@ -1,0 +1,26 @@
+id: DIM-CATASTROPHE
+title: Catastrophe dimension
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+subject_area: claims
+gold_name: claims_dim_catastrophe
+build_state: built
+acord: {concept: Catastrophe event, fit: approximate, basis: analyst judgement; not checked against the ACORD model (licence unconfirmed), reviewed: false}
+grain: one row per canonical catastrophe
+business_key: catastrophe_key
+surrogate_key: catastrophe_sk
+source_entities: [CE-CATASTROPHE]
+scd_type: 1
+unknown_member: {key: -1, label_column: catastrophe_name, label: (Unknown), meaning: not part of a catastrophe}
+conformed: true
+attributes:
+- {name: catastrophe_key, source: CE-CATASTROPHE.catastrophe_key, type: varchar, business_name: Catastrophe key}
+- {name: catastrophe_number, source: CE-CATASTROPHE.catastrophe_number, type: varchar, business_name: Catastrophe number}
+- {name: catastrophe_name, source: CE-CATASTROPHE.catastrophe_name, type: varchar, business_name: Catastrophe, display: true}
+- {name: catastrophe_type_code, source: CE-CATASTROPHE.catastrophe_type_code, type: varchar, business_name: Catastrophe type,
+   code_list: CL-CLAIMS.catastrophe_type}
+candidate_attributes:
+- {name: pcs_catastrophe_number, source: CE-CATASTROPHE.pcs_catastrophe_number, note: industry PCS number}
+data_quality: CE-CLAIM.catastrophe_key joins 0 of 100 today; every claim maps to the Unknown catastrophe.
+rules: [DR-003, DR-004]

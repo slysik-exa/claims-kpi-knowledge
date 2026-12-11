@@ -1,0 +1,23 @@
+id: DIM-MATTER
+title: Legal matter dimension
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+subject_area: claims
+gold_name: claims_dim_matter
+build_state: planned
+acord: {concept: Litigation matter, fit: approximate, basis: analyst judgement; not checked against the ACORD model (licence unconfirmed), reviewed: false}
+grain: one row per canonical claim matter
+business_key: claim_matter_key
+surrogate_key: matter_sk
+source_entities: [CE-CLAIM-MATTER]
+scd_type: 1
+unknown_member: {key: -1, label_column: matter_type_code, label: (Unknown)}
+conformed: true
+attributes:
+- {name: claim_matter_key, source: CE-CLAIM-MATTER.claim_matter_key, type: varchar, business_name: Matter key}
+- {name: matter_type_code, source: CE-CLAIM-MATTER.matter_type_code, type: varchar, business_name: Matter type, display: true,
+   code_list: CL-CLAIMS.matter_type}
+excluded:
+- {columns: [matter_name], reason: 'sensitive: case captions name people (DR-009)'}
+rules: [DR-003, DR-004, DR-009]

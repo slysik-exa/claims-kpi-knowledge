@@ -1,0 +1,29 @@
+# Template: dimension. Copy to dimensions/DIM-<NAME>.yaml. Reuse a conformed dimension if one exists (DR-007).
+id: DIM-<NAME>
+title: <Name> dimension
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+subject_area: <area>
+gold_name: <area>_dim_<name>
+build_state: planned          # built | planned
+# dimension_type: junk        # only for code combinations
+acord: {concept: <ACORD concept>, fit: approximate}
+grain: one row per canonical <thing>
+business_key: <thing>_key     # a list of columns for a junk dimension
+surrogate_key: <name>_sk
+source_entities: [CE-<TABLE>]
+scd_type: 1                   # 0 | 1 | 2 (2 needs history in silver on a full-rebuild platform)
+unknown_member: {key: -1, label_column: <display column>, label: (Unknown), meaning: <what -1 means here>}
+conformed: true
+roles:
+- {role: <role>, fact_column: <role>_sk, source: CE-<FACT TABLE>.<role>_key}
+attributes:
+- {name: <thing>_key, source: CE-<TABLE>.<thing>_key, type: varchar, business_name: <Thing> key}
+- {name: <thing>_name, source: CE-<TABLE>.<thing>_name, type: varchar, business_name: <Thing>, display: true}
+- {name: <x>_code, source: CE-<TABLE>.<x>_code, type: varchar, business_name: <X>, code_list: CL-<AREA>.<x>}
+excluded:
+- {columns: [<pii columns>], reason: personal data (DR-009)}
+hierarchies:
+- {name: <Hierarchy>, levels: [<top>, <middle>, <leaf>]}
+rules: [DR-003, DR-004]

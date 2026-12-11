@@ -20,6 +20,13 @@ business_rules:
 parameters:
 - period_start
 - period_end
+requires:
+  fact: FACT-CLAIM
+  measures: [days_to_close]
+  dimensions: []
+  date_roles: [close]
+  columns: [close_date]
+  metric_view: MV-CLAIMS-KPI-PERIOD
 sql_reference: |
   SELECT TOP (1) PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY days_to_close) OVER () AS median_days_to_close
   FROM gold.claims_fact_claim

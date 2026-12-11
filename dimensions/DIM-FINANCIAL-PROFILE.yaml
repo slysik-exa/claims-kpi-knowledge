@@ -1,0 +1,33 @@
+id: DIM-FINANCIAL-PROFILE
+title: Financial transaction profile junk dimension
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+subject_area: claims
+gold_name: claims_dim_financial_profile
+build_state: planned
+dimension_type: junk
+acord: {concept: Claim financial transaction type, fit: approximate, basis: analyst judgement; not checked against the ACORD model (licence unconfirmed), reviewed: false}
+grain: one row per distinct combination of set kind, transaction status, payment type, cost type, cost category and line category
+business_key: [subtype_code, transaction_status_code, payment_type_code, cost_type_code, cost_category_code, line_category_code]
+surrogate_key: financial_profile_sk
+source_entities: [CE-CLAIM-FINANCIAL-TRANSACTION-SET, CE-CLAIM-FINANCIAL-TRANSACTION, CE-CLAIM-FINANCIAL-TRANSACTION-LINE]
+scd_type: 1
+unknown_member: {key: -1, label_column: financial_profile_label, label: (Unknown)}
+conformed: false
+attributes:
+- {name: transaction_kind_code, source: CE-CLAIM-FINANCIAL-TRANSACTION-SET.subtype_code, type: varchar,
+   business_name: 'Transaction kind (reserve, payment, recovery)', code_list: CL-CLAIMS.subtype,
+   note: 'decides the sign and which measure an amount feeds; labels missing, so the financial fact is blocked'}
+- {name: transaction_status_code, source: CE-CLAIM-FINANCIAL-TRANSACTION.transaction_status_code, type: varchar,
+   business_name: Transaction status, code_list: CL-CLAIMS.transaction_status}
+- {name: payment_type_code, source: CE-CLAIM-FINANCIAL-TRANSACTION.payment_type_code, type: varchar, business_name: Payment type,
+   code_list: CL-CLAIMS.payment_type}
+- {name: cost_type_code, source: CE-CLAIM-FINANCIAL-TRANSACTION.cost_type_code, type: varchar, business_name: Cost type,
+   code_list: CL-CLAIMS.cost_type}
+- {name: cost_category_code, source: CE-CLAIM-FINANCIAL-TRANSACTION.cost_category_code, type: varchar, business_name: Cost category,
+   code_list: CL-CLAIMS.cost_category}
+- {name: line_category_code, source: CE-CLAIM-FINANCIAL-TRANSACTION-LINE.line_category_code, type: varchar,
+   business_name: Line category, code_list: CL-CLAIMS.line_category}
+- {name: financial_profile_label, source: derived, type: varchar(200), business_name: Financial profile, display: true}
+rules: [DR-010]

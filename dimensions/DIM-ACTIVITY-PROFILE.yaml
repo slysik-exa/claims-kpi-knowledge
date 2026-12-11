@@ -1,0 +1,30 @@
+id: DIM-ACTIVITY-PROFILE
+title: Activity profile junk dimension
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+subject_area: claims
+gold_name: claims_dim_activity_profile
+build_state: planned
+dimension_type: junk
+acord: {concept: Claim activity type, fit: approximate, basis: analyst judgement; not checked against the ACORD model (licence unconfirmed), reviewed: false}
+grain: one row per distinct combination of activity type, subtype, class, status, priority and mandatory flag
+business_key: [activity_type_code, activity_subtype_code, activity_class_code, status_code, priority_code, is_mandatory]
+surrogate_key: activity_profile_sk
+source_entities: [CE-CLAIM-ACTIVITY]
+scd_type: 1
+unknown_member: {key: -1, label_column: activity_profile_label, label: (Unknown)}
+conformed: false
+attributes:
+- {name: activity_type_code, source: CE-CLAIM-ACTIVITY.activity_type_code, type: varchar, business_name: Activity type,
+   code_list: CL-CLAIMS.activity_type}
+- {name: activity_subtype_code, source: CE-CLAIM-ACTIVITY.activity_subtype_code, type: varchar, business_name: Activity subtype,
+   code_list: CL-CLAIMS.activity_subtype}
+- {name: activity_class_code, source: CE-CLAIM-ACTIVITY.activity_class_code, type: varchar, business_name: Activity class,
+   code_list: CL-CLAIMS.activity_class}
+- {name: activity_status_code, source: CE-CLAIM-ACTIVITY.status_code, type: varchar, business_name: Activity status,
+   code_list: CL-CLAIMS.activity_status}
+- {name: priority_code, source: CE-CLAIM-ACTIVITY.priority_code, type: varchar, business_name: Priority, code_list: CL-CLAIMS.priority}
+- {name: is_mandatory, source: CE-CLAIM-ACTIVITY.is_mandatory, type: bit, business_name: Mandatory}
+- {name: activity_profile_label, source: derived, type: varchar(200), business_name: Activity profile, display: true}
+rules: [DR-010]

@@ -3,5 +3,16 @@
 /business_rules/  @slysik-exa
 /metrics/         @slysik-exa
 /glossary/        @slysik-exa
+# star-building knowledge: replace with the canonical SME, data architect and Trust Layer owner when named
+/subject_areas/   @slysik-exa
+/canonical/       @slysik-exa
+/code_lists/      @slysik-exa
+/dimensions/      @slysik-exa
+/facts/           @slysik-exa
+/metric_views/    @slysik-exa
+/build_rules/     @slysik-exa
+/platforms/       @slysik-exa
+/reference_designs/ @slysik-exa
+/skills/          @slysik-exa
 /scripts/         @slysik-exa
 /.github/         @slysik-exa

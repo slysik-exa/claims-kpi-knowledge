@@ -1,0 +1,16 @@
+# Build rule: a rule the Star Schema Builder must follow when it designs or builds a star. Edit by pull request.
+id: DR-001
+title: Declare the grain first; one business process per fact
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+severity: must
+applies_to: [fact]
+rule: >-
+  Before choosing dimensions or measures, state the business process and the grain of each fact in one sentence
+  ("one row per claim", "one row per financial transaction line") and name the canonical entity and key that give
+  that grain (grain_source). Never mix two business processes or two grains in one fact. When a request covers more
+  than one process (claims and payments), design one fact per process and join them through conformed dimensions.
+check: Every fact has grain, grain_source and fact_type; the grain key is unique in the built fact.
+rationale: A wrong or mixed grain double counts measures and cannot be fixed later by SQL.
+keywords: [grain, business process, fact type, transaction, accumulating snapshot, periodic snapshot, factless]

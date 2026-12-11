@@ -1,0 +1,51 @@
+# Build platform: what the target engine can and cannot do, so generated SQL runs the first time.
+id: PLATFORM-SYNAPSE-SERVERLESS
+title: Azure Synapse serverless SQL pool (gold build target)
+version: 0.1.0
+status: draft
+owner: Data platform engineering (to be named)
+engine: synapse_serverless
+endpoint: data-ingest-engine-synapse-ondemand.sql.azuresynapse.net
+source: {database: silver, schema: dbo, format: delta, location: 'abfss://silver@dataingestengine01.dfs.core.windows.net/silver/'}
+target: {database: claims_gold, schema: gold, format: parquet, location: 'abfss://gold@dataingestengine01.dfs.core.windows.net/claims_star'}
+build_pattern:
+- Drop the external table, delete its folder, then CREATE EXTERNAL TABLE AS SELECT (CETAS) writes Parquet and the table.
+- Build dimensions first, then facts, then metric views and functions.
+- Every run is a full rebuild from current silver.
+capabilities:
+- CETAS to Parquet in ADLS with an external data source and file format
+- Views and inline table-valued functions over external tables
+- Window functions (ROW_NUMBER, PERCENTILE_CONT ... OVER ())
+- Reading Delta tables in silver through OPENROWSET or external tables
+constraints:
+- No UPDATE, DELETE or MERGE on external tables; no incremental loads.
+- No temporary tables and no table variables in CETAS; use CTEs.
+- No CREATE OR ALTER for functions that views depend on; drop and recreate in order.
+- CETAS fails if the target folder already has files; delete the folder first.
+- PERCENTILE_CONT is only a window function; wrap it (SELECT MAX(x) FROM (... OVER ()) x).
+- Keyword table names need brackets, for example silver.dbo.[user] and silver.dbo.[group].
+- Surrogate keys from ROW_NUMBER change between rebuilds; never store them outside gold.
+- Type 2 history is impossible without history in silver (see DR-011).
+- Parquet has no constraints; uniqueness and orphan checks run as queries after the build.
+sql_dialect: T-SQL (serverless subset)
+type_map:
+  key: INT
+  flag: BIT
+  timestamp: DATETIME2(3)
+  date: DATE
+  amount: DECIMAL(18,2)
+  count: INT
+  label: VARCHAR(n)
+varchar_lengths:
+  # Silver strings carry no length, so gold uses this policy instead of guessing (DR-015). A value longer than its
+  # length fails the build; widen it here, in one place.
+  business_key: VARCHAR(64)
+  source_id: VARCHAR(64)
+  code: VARCHAR(32)
+  number_or_identifier: VARCHAR(64)     # claim_number, policy_number, postal_code, account_number
+  name_or_label: VARCHAR(200)           # names, titles, derived labels
+  free_text: VARCHAR(4000)              # only when a pii_decision keeps it
+  mime_type: VARCHAR(100)
+auth: Microsoft Entra ID (Azure CLI sign-in); the build identity needs Storage Blob Data Contributor on the gold container.
+builder: warehouse/synapse/build_star.py in https://github.com/slysik-exa/claims-agent
+rules: [DR-003, DR-011, DR-013, DR-015]

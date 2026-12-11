@@ -1,0 +1,54 @@
+# Conformed dimension: what the Star Schema Builder must build (or reuse) and how facts join to it.
+id: DIM-DATE
+title: Date dimension (role-playing)
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+subject_area: claims
+gold_name: claims_dim_date
+build_state: built
+acord: {concept: Calendar date, fit: missing, basis: analyst judgement; not checked against the ACORD model (licence unconfirmed), reviewed: false}
+grain: one row per calendar day from 1 January of the first silver date year to 31 December of the year after the last
+business_key: full_date
+surrogate_key: date_key
+key_format: int yyyymmdd; -1 = (Unknown) when the source timestamp is NULL
+source_entities: [CE-CLAIM, CE-CLAIM-FINANCIAL-TRANSACTION, CE-CLAIM-EXPOSURE, CE-CLAIM-MATTER, CE-CLAIM-ACTIVITY,
+  CE-CLAIM-NOTE, CE-CLAIM-DOCUMENT]
+source_note: >-
+  Generated calendar. The range is the minimum and maximum over every date column of every fact being built,
+  widened to whole years plus one year (DR-005). The built star uses the claim dates only, because only FACT-CLAIM
+  is built; adding a fact with other dates means widening the range. A fact date outside the range is a build
+  failure, not -1.
+scd_type: 0
+unknown_member: {key: -1, label_column: date_label, label: (Unknown),
+  meaning: 'no date: on a milestone role (close, reopen) it means the milestone has not happened yet; as-of logic uses the
+    timestamp, never the date key (BR-002)'}
+conformed: true
+roles:
+- {role: loss, fact_column: loss_date_key}
+- {role: reported, fact_column: reported_date_key}
+- {role: close, fact_column: close_date_key}
+- {role: reopen, fact_column: reopen_date_key}
+- {role: month_end, fact_column: month_end_date_key, note: monthly snapshot (planned)}
+- {role: booking, fact_column: booking_date_key, note: financial transactions (planned)}
+- {role: filed, fact_column: filed_date_key, note: legal matters (planned)}
+- {role: target, fact_column: target_date_key, note: activities (planned)}
+- {role: authoring, fact_column: authoring_date_key, note: notes (planned)}
+- {role: created, fact_column: created_date_key, note: documents (planned)}
+attributes:
+- {name: full_date, type: date, business_name: Date}
+- {name: year, type: int, business_name: Year}
+- {name: quarter_no, type: int, business_name: Quarter number}
+- {name: quarter_label, type: varchar(10), business_name: Quarter, example: Q3 2025, display: true}
+- {name: month_no, type: int, business_name: Month number}
+- {name: month_name, type: varchar(10), business_name: Month name}
+- {name: year_month, type: varchar(10), business_name: Month, example: 2025-07, display: true}
+- {name: month_start, type: date, business_name: Month start}
+- {name: month_end, type: date, business_name: Month end, note: as-of date for monthly inventory KPIs (BR-003)}
+- {name: day_of_month, type: int, business_name: Day of month}
+- {name: date_label, type: varchar(20), business_name: Date label, display: true}
+hierarchies:
+- {name: Calendar, levels: [year, quarter_label, year_month, full_date]}
+rules: [DR-005]
+open_questions:
+- Fiscal calendar and holidays are not defined; add attributes when the business supplies them.

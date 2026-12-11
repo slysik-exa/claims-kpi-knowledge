@@ -1,0 +1,14 @@
+id: DR-014
+title: Keep suspect rows and flag them
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+severity: should
+applies_to: [fact]
+rule: >-
+  Data quality problems that do not break the grain (dates out of order, negative durations) are kept and marked with
+  an is_<check> flag on the fact, so totals still reconcile to silver and reports can filter. Rows that break the grain
+  (duplicate keys) fail the build.
+check: Each fact lists dq_flags; duplicate grain keys fail the build.
+rationale: Dropping rows makes gold disagree with silver; flagging keeps both truth and visibility.
+keywords: [data quality, flag, validation, reconcile]

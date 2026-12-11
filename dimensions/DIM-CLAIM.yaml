@@ -1,0 +1,27 @@
+id: DIM-CLAIM
+title: Claim dimension
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+subject_area: claims
+gold_name: claims_dim_claim
+build_state: built
+acord: {concept: Claim, fit: approximate, basis: analyst judgement; not checked against the ACORD model (licence unconfirmed), reviewed: false}
+grain: one row per canonical claim
+business_key: claim_key
+surrogate_key: claim_sk
+source_entities: [CE-CLAIM]
+scd_type: 1
+scd_reason: Serverless builds are full rebuilds (DR-011). Claim status and adjuster history would need type 2 on Spark.
+unknown_member: {key: -1, label_column: claim_number, label: (Unknown)}
+conformed: true
+attributes:
+- {name: claim_key, source: CE-CLAIM.claim_key, type: varchar, business_name: Claim key}
+- {name: claim_id, source: CE-CLAIM.claim_id, type: varchar, business_name: Source claim id}
+- {name: claim_number, source: CE-CLAIM.claim_number, type: varchar, business_name: Claim number, display: true}
+- {name: claim_public_id, source: CE-CLAIM.claim_public_id, type: varchar, business_name: Source public id}
+- {name: description, source: CE-CLAIM.description, type: varchar, business_name: Description, classification: sensitive,
+   pii_decision: {status: open, keep_in_gold: true, approved_by: null, decision: 'Kept as in the current star until the Trust Layer owner decides mask, tokenize or exclude (free text)'}}
+- {name: source_system, source: CE-CLAIM.source_system, type: varchar, business_name: Source system}
+degenerate_use: claim_number is the degenerate dimension on facts whose grain is below the claim (DR-012)
+rules: [DR-003, DR-004, DR-009]

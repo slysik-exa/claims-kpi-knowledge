@@ -1,0 +1,52 @@
+id: FACT-EXPOSURE
+title: Claim exposure fact
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+subject_area: claims
+gold_name: claims_fact_exposure
+business_process: Exposure handling (assign, close, reopen, settle)
+fact_type: accumulating_snapshot
+grain: one row per claim exposure
+grain_source: {entity: CE-CLAIM-EXPOSURE, key: claim_exposure_key}
+readiness:
+  state: blocked
+  checked_at: '2026-12-10'
+  blockers:
+  - CE-CLAIM-EXPOSURE.claim_key joins 0 of 100 claims; an exposure without its claim cannot be analysed by claim.
+milestones:
+- {name: assignment, source: CE-CLAIM-EXPOSURE.assignment_timestamp, timestamp_column: assignment_date, date_key: assignment_date_key}
+- {name: close, source: CE-CLAIM-EXPOSURE.closed_timestamp, timestamp_column: close_date, date_key: close_date_key}
+- {name: reopen, source: CE-CLAIM-EXPOSURE.reopened_timestamp, timestamp_column: reopen_date, date_key: reopen_date_key}
+- {name: settlement, source: CE-CLAIM-EXPOSURE.settlement_timestamp, timestamp_column: settlement_date, date_key: settlement_date_key}
+dimensions:
+- {dimension: DIM-EXPOSURE, fk: exposure_sk, source: CE-CLAIM-EXPOSURE.claim_exposure_key, join: inner, required: true, profile: 100/100}
+- {dimension: DIM-CLAIM, fk: claim_sk, source: CE-CLAIM-EXPOSURE.claim_key, join: inner, required: true, profile: 0/100}
+- {dimension: DIM-COVERAGE, fk: coverage_sk, source: CE-CLAIM-EXPOSURE.coverage_key, join: left_unknown, profile: 100/100}
+- {dimension: DIM-PARTY, role: exposure_claimant, fk: claimant_party_sk, source: CE-CLAIM-EXPOSURE.claimant_party_key,
+   join: left_unknown, profile: 100/100}
+- {dimension: DIM-USER, role: assigned_adjuster, fk: assigned_user_sk, source: CE-CLAIM-EXPOSURE.assigned_user_key,
+   join: left_unknown, profile: 0/100}
+- {dimension: DIM-GROUP, fk: assigned_group_sk, source: CE-CLAIM-EXPOSURE.assigned_group_key, join: left_unknown, profile: 0/100}
+- {dimension: DIM-DATE, role: assignment, fk: assignment_date_key, source: CE-CLAIM-EXPOSURE.assignment_timestamp}
+- {dimension: DIM-DATE, role: close, fk: close_date_key, source: CE-CLAIM-EXPOSURE.closed_timestamp}
+- {dimension: DIM-DATE, role: reopen, fk: reopen_date_key, source: CE-CLAIM-EXPOSURE.reopened_timestamp}
+- {dimension: DIM-DATE, role: settlement, fk: settlement_date_key, source: CE-CLAIM-EXPOSURE.settlement_timestamp}
+measures:
+- {name: exposure_count, expression: 1 on every row, source_columns: [], additivity: additive, type: int, unit: count}
+- name: days_to_settle
+  expression: DATEDIFF(DAY, assignment_timestamp, settlement_timestamp)
+  source_columns: [CE-CLAIM-EXPOSURE.assignment_timestamp, CE-CLAIM-EXPOSURE.settlement_timestamp]
+  additivity: non_additive
+  aggregate_with: median
+  type: int
+  unit: days
+derived_columns:
+- {name: is_closed, type: bit, expression: closed_timestamp IS NOT NULL, meaning: current state only}
+acceptance:
+- {check: row_count, expect: fact rows equal CE-CLAIM-EXPOSURE rows}
+- {check: unique_key, expect: grain key unique}
+- {check: anchor, expect: no row with claim_sk = -1}
+- {check: orphans, expect: rows mapped to -1 reported per foreign key}
+unlocks_kpis: []
+unlocks_kpis_planned: [exposure counts, coverage mix (no SLD ids yet)]

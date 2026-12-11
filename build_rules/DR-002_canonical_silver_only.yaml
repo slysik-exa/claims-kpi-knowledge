@@ -1,0 +1,15 @@
+id: DR-002
+title: Read only canonical silver through its entity contract; never write to it
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+severity: must
+applies_to: [fact, dimension]
+rule: >-
+  Gold is built only from canonical silver tables that have a canonical entity contract (CE-*). Use only columns the
+  contract lists, with the meaning it gives. Never read bronze, source system tables or another gold star, and never
+  write, alter or drop anything in silver. A column that is missing from silver is an open question for the canonical
+  model, not something to derive from elsewhere.
+check: Every source in the generated SQL is silver.dbo.<entity> with a CE contract; no bronze, no DML against silver.
+rationale: Canonical silver is the governed, source-agnostic layer; reading around it breaks lineage and ACORD alignment.
+keywords: [silver, canonical, lineage, source, bronze]

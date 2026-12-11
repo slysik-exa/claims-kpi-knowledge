@@ -1,0 +1,15 @@
+id: DR-004
+title: Every dimension has a -1 Unknown member; fact foreign keys are never NULL
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+severity: must
+applies_to: [dimension, fact]
+rule: >-
+  Insert one row with surrogate key -1 and the label (Unknown) in every dimension (date_key -1 in the date dimension).
+  A fact foreign key that is NULL in silver, or that does not match a dimension row, becomes -1. The meaning of -1 is
+  recorded per dimension (for example DIM-USER -1 means no user in that role, BR-004). On a milestone date key
+  (close, reopen) -1 means the milestone has not happened yet; as-of logic must use the timestamp, never the key.
+check: No NULL foreign keys in any fact; every dimension has exactly one -1 row.
+rationale: Inner joins to dimensions then never drop fact rows, and missing data stays visible.
+keywords: [unknown member, -1, null foreign key, orphan, referential integrity]

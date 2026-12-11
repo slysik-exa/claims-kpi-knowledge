@@ -1,0 +1,14 @@
+id: DR-017
+title: Designs are drafts until a person approves them; versions follow meaning
+version: 0.1.0
+status: draft
+owner: Data architect (to be named)
+severity: must
+applies_to: [fact, dimension, metric_view, canonical_entity, kpi]
+rule: >-
+  An LLM may draft any of these documents but sets status draft. A named owner approves by merging a pull request that
+  sets status approved. Version is MAJOR.MINOR.PATCH: MAJOR when a grain, key or meaning changes (consumers must
+  change), MINOR when something is added, PATCH for wording. Built gold objects record the design version.
+check: CODEOWNERS review on every change; status approved only via a merged pull request.
+rationale: Governance is what lets agents trust and cite the knowledge.
+keywords: [approval, governance, version, draft, approved, pull request]

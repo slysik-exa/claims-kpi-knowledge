@@ -1,0 +1,2874 @@
+# Insurance KPI library - Claims, Policy and Billing (business-generic) v0.4.0
+# 72 KPIs, one number each: 40 claims, 13 policy, 19 billing. Shared rules and glossary included.
+name: 'Insurance KPI library: Claims, Policy and Billing'
+version: 0.4.0
+description: Business-generic KPI definitions. Each KPI ID reports one number. KPIs use only the business terms in the glossary;
+  each platform maps those terms once.
+notation:
+  t: as-of date
+  P: reporting period [period_start, period_end)
+  1[...]: count 1 when the condition is true, otherwise 0
+  '|X|': number of items in set X
+  Σ: sum
+  clamp(x, 0, 1): x limited to the range 0 to 1
+rules:
+  active_records_only: Count only active records. Deleted or archived records are excluded.
+  dates: Dates are compared as calendar dates in the organization's reporting time zone.
+  as_of_date: 't: the date a snapshot is taken for.'
+  reporting_period: 'P: half-open date range [period_start, period_end).'
+  parameters: Numbers such as thresholds, bands and horizons are parameters. Formulas use the parameter name; each organization
+    can change the value without changing the KPI.
+  claim_status_at_t: status(c, t) = status of the latest claim_status_change of claim c with effective_date ≤ t. Before its
+    first status change, a claim is open from its reported_date.
+  claim_open_at_t: Open(c, t) = reported_date ≤ t AND status(c, t) in (open, pending).
+  close_event: A claim_status_change to closed. A claim closed twice has two close events.
+  reopen_event: A claim_status_change from closed to open or pending.
+  policy_in_force_at_t: InForce(p, t) = term_effective_date ≤ t < term_expiration_date AND NOT ( cancellation_effective_date
+    ≤ t AND (reinstatement_date is empty OR reinstatement_date > t) ). A cancelled term stays out of force until it is reinstated.
+  amounts: Amounts are in reporting currency. Claim amounts use final (approved, issued) transactions only.
+open_points:
+- kpi: CLM-004
+  point: Caseload still uses each claim's current adjuster, so past dates show today's assignments. Fixing that needs an assignment
+    history, which isn't in the glossary yet.
+- kpi: CLM-023
+  point: Pending status depends on each organization deciding which of its source statuses count as pending.
+kpi_index:
+  Claims:
+  - CLM-001 Open Claim Inventory
+  - CLM-002 New Claims Reported
+  - CLM-003 Closing Ratio
+  - CLM-004 Adjuster Caseload
+  - CLM-005A Median Injury-to-Employer Lag
+  - CLM-005B Injury-to-Employer Lag Within Target
+  - CLM-006A Median Employer-to-Claims-Organization Lag
+  - CLM-006B Employer-to-Claims-Organization Lag Within Target
+  - CLM-007A Compensability Decisions On Time
+  - CLM-007B Overdue Compensability Decisions
+  - CLM-008A Median Days to Close
+  - CLM-008B Days to Close, Upper Percentile
+  - CLM-009A Open Claims by Age Band
+  - CLM-009B Open Claims Older Than Threshold
+  - CLM-010 Reopen Rate
+  - CLM-011A Overdue Diaries
+  - CLM-011B Diary Compliance
+  - CLM-012 Lost-Time Share
+  - CLM-013A Return-to-Work Rate
+  - CLM-013B Average Days to Return to Work
+  - CLM-014 Modified Duty Available
+  - CLM-015A Claims Reaching MMI
+  - CLM-015B Average Days to Maximum Medical Improvement
+  - CLM-016A Claims with a Pending Hearing
+  - CLM-016B Claims with a Pending Trial
+  - CLM-016C Claims with a Pending Mediation
+  - CLM-017 Paid Losses and Expenses
+  - CLM-018 Outstanding Reserves
+  - CLM-019A Incurred Losses
+  - CLM-019B Net Incurred Losses
+  - CLM-020A Catastrophe Claims
+  - CLM-020B Catastrophe Claim Share
+  - CLM-021A Loss Ratio
+  - CLM-021B Loss and LAE Ratio
+  - CLM-022 Claim Frequency
+  - CLM-023 Pending Claims
+  - CLM-024 Closed Claims
+  - CLM-025 Notes Written
+  - CLM-026 Documents Created
+  - CLM-027 Tasks Completed per User
+  Policy:
+  - POL-001 Policies In Force
+  - POL-002 Written Premium
+  - POL-003 Earned Premium
+  - POL-004A New Business Policies Written
+  - POL-004B New Business Written Premium
+  - POL-004C Average New Business Premium
+  - POL-005A Policy Retention Rate
+  - POL-005B Premium Retention Rate
+  - POL-006 Cancellation Rate
+  - POL-007 Non-Renewal Rate
+  - POL-008A Quote-to-Bind Ratio
+  - POL-008B Average Days from Quote to Bind
+  - POL-009 Average Written Premium per Policy
+  Billing:
+  - BIL-001 Amount Billed
+  - BIL-002 Cash Collected
+  - BIL-003A Installment Collection Rate
+  - BIL-003B On-Time Payment Rate
+  - BIL-004A Outstanding Receivables
+  - BIL-004B Receivables Past Due Over Threshold
+  - BIL-005A Payment Reversal Rate (count)
+  - BIL-005B Payment Reversal Rate (amount)
+  - BIL-006A Non-Payment Notices Issued
+  - BIL-006B Non-Payment Cure Rate
+  - BIL-006C Non-Payment Reinstatement Rate
+  - BIL-007A Write-Off Amount
+  - BIL-007B Write-Off Rate
+  - BIL-008A Refund Amount Issued
+  - BIL-008B Refunds Issued
+  - BIL-008C Average Days to Refund
+  - BIL-009A Unapplied Cash Balance
+  - BIL-009B Average Age of Unapplied Cash
+  - BIL-010 Pay Plan Mix
+kpis:
+- id: CLM-001
+  name: Open Claim Inventory
+  domain: Claims
+  bucket: Core Claims
+  line_of_business: All
+  status: draft
+  owner: Claims operations
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - open claims
+  - claims on hand
+  - pending inventory
+  group: inventory
+  unit: count
+  description: Number of claims not closed at the as-of date. The main workload measure and the base for most other claims
+    KPIs.
+  formula: Count of claims reported on or before the as-of date whose status at that date is open or pending.
+  math_formula: |
+    Open Claims(t) = Σ claims 1[ Open(c, t) ]
+  business_rules:
+  - Inventory includes pending claims; CLM-023 reports pending claims on their own.
+  - Status comes from the status history, so a reopened claim counts as open from its reopen date.
+  dimensions:
+  - client
+  - adjuster
+  - adjuster_group
+  - line_of_business
+  - month_end
+  required_terms:
+  - claim.id
+  - claim.reported_date
+  - claim_status_change.claim
+  - claim_status_change.status
+  - claim_status_change.effective_date
+  optional_terms:
+  - claim.client
+  - claim.assigned_adjuster
+  - claim.assigned_adjuster_group
+  - claim.line_of_business
+- id: CLM-002
+  name: New Claims Reported
+  domain: Claims
+  bucket: Core Claims
+  line_of_business: All
+  status: draft
+  owner: Claims operations
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - new claims
+  - claim intake
+  - FNOL volume
+  - claims received
+  group: inventory
+  unit: count
+  description: Claims reported in the period. Volume trend and staffing driver.
+  formula: Count of claims whose reported date falls in the period.
+  math_formula: |
+    New Claims(P) = Σ claims 1[ period_start ≤ reported_date < period_end ]
+  dimensions:
+  - client
+  - line_of_business
+  - month
+  - fiscal_period
+  required_terms:
+  - claim.id
+  - claim.reported_date
+  optional_terms:
+  - claim.client
+  - claim.line_of_business
+- id: CLM-003
+  name: Closing Ratio
+  domain: Claims
+  bucket: Core Claims
+  line_of_business: All
+  status: draft
+  owner: Claims operations
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - closure ratio
+  - close rate
+  - inventory turnover
+  group: inventory
+  unit: percent
+  description: Whether claims are being closed as fast as they arrive. Above 100% the inventory shrinks; below 100% it grows.
+  formula: Close events in the period divided by new claims plus reopen events in the period.
+  math_formula: |
+    Closing Ratio (%) = Closed(P) ÷ ( New Claims(P) + Reopened(P) ) × 100
+    Closed(P) = count of close events with effective_date in P
+    Reopened(P) = count of reopen events with effective_date in P
+  business_rules:
+  - Every close and reopen in the period counts, from the status history.
+  - Returns empty when the denominator is 0.
+  dimensions:
+  - client
+  - adjuster_group
+  - month
+  required_terms:
+  - claim.reported_date
+  - claim_status_change.claim
+  - claim_status_change.status
+  - claim_status_change.effective_date
+  optional_terms:
+  - claim.client
+  - claim.assigned_adjuster_group
+- id: CLM-004
+  name: Adjuster Caseload
+  domain: Claims
+  bucket: Core Claims
+  line_of_business: All
+  status: draft
+  owner: Claims operations
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - pending caseload
+  - files per adjuster
+  - desk load
+  group: workload
+  unit: count
+  description: Open claims assigned to each adjuster. Main measure of whether adjusters are overloaded.
+  formula: Open claims (as CLM-001), grouped by assigned adjuster.
+  math_formula: |
+    Caseload(a, t) = Σ claims 1[ Open(c, t) AND assigned_adjuster = a ]
+  business_rules:
+  - Uses the current assignment. For a past as-of date, claims are shown under today's adjuster.
+  dimensions:
+  - adjuster
+  - adjuster_group
+  - client
+  required_terms:
+  - claim.id
+  - claim.reported_date
+  - claim.assigned_adjuster
+  - user.name
+  - claim_status_change.claim
+  - claim_status_change.status
+  - claim_status_change.effective_date
+  optional_terms:
+  - claim.assigned_adjuster_group
+  - user_group.name
+  - claim.client
+- id: CLM-005A
+  name: Median Injury-to-Employer Lag
+  domain: Claims
+  bucket: Workers' Comp
+  line_of_business: Workers' Comp
+  status: draft
+  owner: Claims operations (workers' comp)
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - employee reporting lag
+  - injury notice lag
+  group: timeliness
+  unit: days
+  description: Typical days between the injury and the worker telling the employer. Late notice usually means higher cost
+    and more disputes.
+  formula: Median of employer notified date minus loss date, for claims reported in the period.
+  math_formula: |
+    Lag_i = employer_notified_date_i − loss_date_i (days)
+    for claims i with reported_date in P, employer_notified_date not empty, Lag_i ≥ 0
+    Median Lag = median(Lag_i)
+  business_rules:
+  - Negative lags are data-quality issues and are excluded.
+  dimensions:
+  - client
+  - jurisdiction
+  - month
+  required_terms:
+  - claim.loss_date
+  - claim.employer_notified_date
+  - claim.reported_date
+  optional_terms:
+  - claim.client
+  - claim.jurisdiction
+- id: CLM-005B
+  name: Injury-to-Employer Lag Within Target
+  domain: Claims
+  bucket: Workers' Comp
+  line_of_business: Workers' Comp
+  status: draft
+  owner: Claims operations (workers' comp)
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - timely employee reporting rate
+  group: timeliness
+  unit: percent
+  description: Share of injuries reported to the employer within the target number of days.
+  formula: Claims with an injury-to-employer lag within the target, divided by claims measured.
+  math_formula: |
+    Within Target (%) = count( Lag_i ≤ target_days ) ÷ n × 100
+    Lag_i and n as CLM-005A
+  parameters:
+    target_days:
+      default: 1
+      description: Days allowed from injury to employer notice.
+  business_rules:
+  - Negative lags are excluded, as CLM-005A.
+  dimensions:
+  - client
+  - jurisdiction
+  - month
+  required_terms:
+  - claim.loss_date
+  - claim.employer_notified_date
+  - claim.reported_date
+  optional_terms:
+  - claim.client
+  - claim.jurisdiction
+- id: CLM-006A
+  name: Median Employer-to-Claims-Organization Lag
+  domain: Claims
+  bucket: Workers' Comp
+  line_of_business: Workers' Comp
+  status: draft
+  owner: Claims operations (workers' comp)
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - employer reporting lag
+  - first report lag
+  group: timeliness
+  unit: days
+  description: Typical days between the employer knowing about the injury and the claims organization receiving the claim.
+  formula: Median of reported date minus employer notified date, by client, for claims reported in the period.
+  math_formula: |
+    Lag_i = reported_date_i − employer_notified_date_i (days)
+    for claims i with reported_date in P, employer_notified_date not empty, Lag_i ≥ 0
+    Median Lag = median(Lag_i), by client
+  business_rules:
+  - Negative lags are data-quality issues and are excluded.
+  dimensions:
+  - client
+  - month
+  required_terms:
+  - claim.reported_date
+  - claim.employer_notified_date
+  optional_terms:
+  - claim.client
+- id: CLM-006B
+  name: Employer-to-Claims-Organization Lag Within Target
+  domain: Claims
+  bucket: Workers' Comp
+  line_of_business: Workers' Comp
+  status: draft
+  owner: Claims operations (workers' comp)
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - timely employer reporting rate
+  group: timeliness
+  unit: percent
+  description: Share of claims the employer reported within the target number of days.
+  formula: Claims with an employer-to-claims-organization lag within the target, divided by claims measured.
+  math_formula: |
+    Within Target (%) = count( Lag_i ≤ target_days ) ÷ n × 100
+    Lag_i and n as CLM-006A
+  parameters:
+    target_days:
+      default: 3
+      description: Days allowed from employer notice to claim report.
+  business_rules:
+  - Negative lags are excluded, as CLM-006A.
+  dimensions:
+  - client
+  - month
+  required_terms:
+  - claim.reported_date
+  - claim.employer_notified_date
+  optional_terms:
+  - claim.client
+- id: CLM-007A
+  name: Compensability Decisions On Time
+  domain: Claims
+  bucket: Workers' Comp
+  line_of_business: Workers' Comp
+  status: draft
+  owner: Claims operations (workers' comp)
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - timely compensability decisions
+  - accept/deny timeliness
+  group: timeliness
+  unit: percent
+  description: Share of claims where the accept/deny decision was made by its legal deadline. A missed deadline can make a
+    claim compensable by default.
+  formula: Claims decided on or before the due date, divided by claims whose decision was due in the period.
+  math_formula: |
+    On Time (%) = count( compensability_decision_due_date in P AND compensability_decision_date ≤ compensability_decision_due_date )
+      ÷ count( compensability_decision_due_date in P ) × 100
+  business_rules:
+  - A decision not yet made counts as not on time once its due date has passed.
+  dimensions:
+  - client
+  - jurisdiction
+  - adjuster
+  - month
+  required_terms:
+  - claim.compensability_decision_due_date
+  - claim.compensability_decision_date
+  optional_terms:
+  - claim.compensability_decision
+  - claim.client
+  - claim.jurisdiction
+  - claim.assigned_adjuster
+- id: CLM-007B
+  name: Overdue Compensability Decisions
+  domain: Claims
+  bucket: Workers' Comp
+  line_of_business: Workers' Comp
+  status: draft
+  owner: Claims operations (workers' comp)
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - late accept/deny decisions
+  group: timeliness
+  unit: count
+  description: Claims past their decision deadline with no decision yet, at the as-of date.
+  formula: Count of claims with no decision whose due date is before the as-of date.
+  math_formula: |
+    Open Overdue(t) = count( compensability_decision_date is empty AND compensability_decision_due_date < t )
+  dimensions:
+  - client
+  - jurisdiction
+  - adjuster
+  required_terms:
+  - claim.compensability_decision_due_date
+  - claim.compensability_decision_date
+  optional_terms:
+  - claim.client
+  - claim.jurisdiction
+  - claim.assigned_adjuster
+- id: CLM-008A
+  name: Median Days to Close
+  domain: Claims
+  bucket: Core Claims
+  line_of_business: All
+  status: draft
+  owner: Claims operations
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - claim cycle time
+  - closure time
+  - average life of claim
+  group: timeliness
+  unit: days
+  description: Typical days from report to closure. Longer claims cost more.
+  formula: Median of days from reported date to each close event in the period.
+  math_formula: |
+    d_e = effective_date_e − reported_date (days), for each close event e with effective_date in P
+    Median Days to Close = median(d_e)
+  business_rules:
+  - Each close event counts. A reopened claim closed again in the period is measured from its reported date.
+  dimensions:
+  - client
+  - adjuster_group
+  - line_of_business
+  - month
+  required_terms:
+  - claim.reported_date
+  - claim_status_change.claim
+  - claim_status_change.status
+  - claim_status_change.effective_date
+  optional_terms:
+  - claim.client
+  - claim.assigned_adjuster_group
+  - claim.line_of_business
+- id: CLM-008B
+  name: Days to Close, Upper Percentile
+  domain: Claims
+  bucket: Core Claims
+  line_of_business: All
+  status: draft
+  owner: Claims operations
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - P90 days to close
+  - long-tail cycle time
+  group: timeliness
+  unit: days
+  description: Days to close for the slowest claims. Shows the long tail that the median hides.
+  formula: The chosen percentile of days from reported date to each close event in the period.
+  math_formula: |
+    Upper Days to Close = percentile(d_e, close_percentile)
+    d_e as CLM-008A
+  parameters:
+    close_percentile:
+      default: 0.9
+      description: Percentile to report (0.9 = 90th).
+  dimensions:
+  - client
+  - adjuster_group
+  - line_of_business
+  - month
+  required_terms:
+  - claim.reported_date
+  - claim_status_change.claim
+  - claim_status_change.status
+  - claim_status_change.effective_date
+  optional_terms:
+  - claim.client
+  - claim.assigned_adjuster_group
+  - claim.line_of_business
+- id: CLM-009A
+  name: Open Claims by Age Band
+  domain: Claims
+  bucket: Core Claims
+  line_of_business: All
+  status: draft
+  owner: Claims operations
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - claim aging
+  - inventory aging
+  group: inventory
+  unit: count
+  description: How old the open claims are, by age band.
+  formula: Open claims at the as-of date, counted by days since report.
+  math_formula: |
+    Age_i = t − reported_date_i (days), for claims with Open(c, t)
+    Count(band) = Σ open claims 1[ Age_i in band ]
+    Bands from age_band_edges
+  parameters:
+    age_band_edges:
+      default:
+      - 30
+      - 90
+      - 180
+      - 365
+      - 730
+      description: Upper edge in days of each band; a final band holds everything older.
+  dimensions:
+  - client
+  - adjuster
+  - age_band
+  required_terms:
+  - claim.reported_date
+  - claim_status_change.claim
+  - claim_status_change.status
+  - claim_status_change.effective_date
+  optional_terms:
+  - claim.client
+  - claim.assigned_adjuster
+- id: CLM-009B
+  name: Open Claims Older Than Threshold
+  domain: Claims
+  bucket: Core Claims
+  line_of_business: All
+  status: draft
+  owner: Claims operations
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - aged inventory share
+  - claims over one year
+  group: inventory
+  unit: percent
+  description: Share of open claims older than the threshold. Old open claims are where most cost builds up.
+  formula: Open claims older than the threshold divided by all open claims at the as-of date.
+  math_formula: |
+    % Older = count( Open(c, t) AND Age_i > old_claim_days ) ÷ Open Claims(t) × 100
+    Age_i as CLM-009A
+  parameters:
+    old_claim_days:
+      default: 365
+      description: Age in days above which an open claim counts as old.
+  dimensions:
+  - client
+  - adjuster
+  required_terms:
+  - claim.reported_date
+  - claim_status_change.claim
+  - claim_status_change.status
+  - claim_status_change.effective_date
+  optional_terms:
+  - claim.client
+  - claim.assigned_adjuster
+- id: CLM-010
+  name: Reopen Rate
+  domain: Claims
+  bucket: Core Claims
+  line_of_business: All
+  status: draft
+  owner: Claims operations
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - reopened claim rate
+  - claim reopen ratio
+  group: inventory
+  unit: percent
+  description: Reopens compared with closures. A high rate suggests early closure or poor settlement.
+  formula: Reopen events in the window divided by close events in the window.
+  math_formula: |
+    Reopen Rate (%) = Reopened(W) ÷ Closed(W) × 100
+    W = the reporting period P, or the trailing window_months ending at period_end
+  parameters:
+    window_months:
+      default: 0
+      description: 0 = use the reporting period; otherwise a trailing window in months, for example 12.
+  business_rules:
+  - Every reopen and close in the window counts, from the status history.
+  dimensions:
+  - client
+  - adjuster_group
+  - month
+  - reopen_reason
+  required_terms:
+  - claim_status_change.claim
+  - claim_status_change.status
+  - claim_status_change.effective_date
+  optional_terms:
+  - claim_status_change.reason
+  - claim.client
+  - claim.assigned_adjuster_group
+- id: CLM-011A
+  name: Overdue Diaries
+  domain: Claims
+  bucket: Core Claims
+  line_of_business: All
+  status: draft
+  owner: Claims operations
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - overdue tasks
+  - overdue activities
+  - past-due diaries
+  group: workload
+  unit: count
+  description: Open diaries past their due date. Shows files not being worked.
+  formula: Count of diaries not completed whose due date is before the as-of date.
+  math_formula: |
+    Overdue Diaries(t) = Σ diaries 1[ (completed_date is empty OR completed_date ≥ t) AND due_date < t ]
+  dimensions:
+  - user
+  - user_group
+  - priority
+  - mandatory
+  required_terms:
+  - diary.due_date
+  - diary.completed_date
+  optional_terms:
+  - diary.assigned_user
+  - diary.mandatory
+  - diary.escalated
+  - diary.priority
+  - user.name
+- id: CLM-011B
+  name: Diary Compliance
+  domain: Claims
+  bucket: Core Claims
+  line_of_business: All
+  status: draft
+  owner: Claims operations
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - task compliance
+  - on-time diary completion
+  group: workload
+  unit: percent
+  description: Share of diaries completed on or before their due date.
+  formula: Diaries due in the period that were completed on time, divided by diaries due in the period.
+  math_formula: |
+    Diary Compliance (%) = count( due_date in P AND completed_date ≤ due_date ) ÷ count( due_date in P ) × 100
+  dimensions:
+  - user
+  - user_group
+  - priority
+  - mandatory
+  required_terms:
+  - diary.due_date
+  - diary.completed_date
+  optional_terms:
+  - diary.assigned_user
+  - diary.mandatory
+  - diary.priority
+  - user.name
+- id: CLM-012
+  name: Lost-Time Share
+  domain: Claims
+  bucket: Workers' Comp
+  line_of_business: Workers' Comp
+  status: draft
+  owner: Claims operations (workers' comp)
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - indemnity claim share
+  - lost-time ratio
+  group: wc_outcomes
+  unit: percent
+  description: Share of workers' comp claims where the worker missed work and wage-loss benefits apply, rather than medical-only.
+  formula: Claims with a lost-time injury divided by claims with an injury, for claims reported in the period.
+  math_formula: |
+    Lost-Time Share (%) = |L| ÷ |I| × 100
+    I = claims reported in P with at least one injury
+    L = claims in I with at least one injury where lost_time = yes
+  dimensions:
+  - client
+  - jurisdiction
+  - injury_type
+  - month
+  required_terms:
+  - claim.id
+  - claim.reported_date
+  - injury.claim
+  - injury.lost_time
+  optional_terms:
+  - claim.client
+  - claim.jurisdiction
+  - injury.type
+- id: CLM-013A
+  name: Return-to-Work Rate
+  domain: Claims
+  bucket: Workers' Comp
+  line_of_business: Workers' Comp
+  status: draft
+  owner: Claims operations (workers' comp)
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - RTW rate
+  group: wc_outcomes
+  unit: percent
+  description: Of workers who missed work, the share who are back at work.
+  formula: Lost-time injuries where the worker has returned to work divided by lost-time injuries, for claims reported in
+    the period.
+  math_formula: |
+    RTW Rate (%) = |R| ÷ |L| × 100
+    L = injuries with lost_time = yes on claims reported in P
+    R = injuries in L with returned_to_work = yes AND return_to_work_date not empty
+  business_rules:
+  - Return to modified work is tracked separately and does not count as returned.
+  dimensions:
+  - client
+  - jurisdiction
+  - injury_type
+  required_terms:
+  - injury.claim
+  - injury.lost_time
+  - injury.returned_to_work
+  - injury.return_to_work_date
+  - claim.reported_date
+  optional_terms:
+  - injury.return_to_work_valid
+  - injury.returned_to_modified_work
+  - injury.return_to_modified_work_date
+- id: CLM-013B
+  name: Average Days to Return to Work
+  domain: Claims
+  bucket: Workers' Comp
+  line_of_business: Workers' Comp
+  status: draft
+  owner: Claims operations (workers' comp)
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - RTW duration
+  - days away from work
+  group: wc_outcomes
+  unit: days
+  description: How long workers who returned were away.
+  formula: Average of return-to-work date minus loss date for workers who returned.
+  math_formula: |
+    Avg Days to RTW = Σ over R ( return_to_work_date − loss_date ) ÷ |R|
+    R as CLM-013A
+  dimensions:
+  - client
+  - jurisdiction
+  - injury_type
+  required_terms:
+  - injury.claim
+  - injury.lost_time
+  - injury.returned_to_work
+  - injury.return_to_work_date
+  - claim.loss_date
+  - claim.reported_date
+  optional_terms:
+  - injury.last_day_worked
+- id: CLM-014
+  name: Modified Duty Available
+  domain: Claims
+  bucket: Workers' Comp
+  line_of_business: Workers' Comp
+  status: draft
+  owner: Claims operations (workers' comp)
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - light duty availability
+  - transitional duty rate
+  group: wc_outcomes
+  unit: percent
+  description: Share of lost-time claims where the employer can offer light or modified duty. A key lever for reducing lost
+    time.
+  formula: Lost-time claims with modified duty available divided by lost-time claims reported in the period.
+  math_formula: |
+    Modified Duty Rate (%) = count( c in L AND modified_duty_available = yes ) ÷ |L| × 100
+    L = claims reported in P with at least one injury where lost_time = yes
+  dimensions:
+  - client
+  - month
+  required_terms:
+  - claim.id
+  - claim.reported_date
+  - claim.modified_duty_available
+  - injury.claim
+  - injury.lost_time
+  optional_terms:
+  - claim.client
+- id: CLM-015A
+  name: Claims Reaching MMI
+  domain: Claims
+  bucket: Workers' Comp
+  line_of_business: Workers' Comp
+  status: draft
+  owner: Claims operations (workers' comp)
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - MMI count
+  group: wc_outcomes
+  unit: count
+  description: Claims where the worker reached maximum medical improvement in the period. MMI usually leads to a disability
+    rating and settlement.
+  formula: Count of claims whose MMI date falls in the period.
+  math_formula: |
+    Claims Reaching MMI(P) = count( claims with mmi_date in P AND mmi_date ≥ loss_date )
+  dimensions:
+  - client
+  - jurisdiction
+  - injury_type
+  required_terms:
+  - claim.mmi_date
+  - claim.loss_date
+  optional_terms:
+  - claim.client
+  - claim.jurisdiction
+  - injury.type
+- id: CLM-015B
+  name: Average Days to Maximum Medical Improvement
+  domain: Claims
+  bucket: Workers' Comp
+  line_of_business: Workers' Comp
+  status: draft
+  owner: Claims operations (workers' comp)
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - days to MMI
+  - MMI duration
+  group: wc_outcomes
+  unit: days
+  description: Days from injury until the doctor says the worker will not recover further.
+  formula: Average of MMI date minus loss date, for claims reaching MMI in the period.
+  math_formula: |
+    Avg Days to MMI = Σ ( mmi_date_i − loss_date_i ) ÷ n
+    for the n claims counted in CLM-015A
+  dimensions:
+  - client
+  - jurisdiction
+  - injury_type
+  required_terms:
+  - claim.mmi_date
+  - claim.loss_date
+  optional_terms:
+  - claim.client
+  - claim.jurisdiction
+  - injury.type
+- id: CLM-016A
+  name: Claims with a Pending Hearing
+  domain: Claims
+  bucket: Core Claims
+  line_of_business: All
+  status: draft
+  owner: Claims operations
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - upcoming hearings
+  - pending hearings
+  group: legal
+  unit: count
+  description: Claims with an open legal matter and a hearing scheduled after the as-of date. Upcoming legal exposure and
+    workload.
+  formula: Count of distinct claims with an open legal matter whose hearing date is after the as-of date, optionally within
+    a horizon.
+  math_formula: |
+    Pending Hearing(t) = count distinct legal_matter.claim over matters with closed_date empty AND hearing_date > t
+    Within horizon h: t < hearing_date ≤ t + h, for each h in horizon_days
+  parameters:
+    horizon_days:
+      default:
+      - 30
+      - 60
+      - 90
+      description: Look-ahead windows in days for the 'next N days' view.
+  dimensions:
+  - client
+  - days_until_event
+  - matter_type
+  required_terms:
+  - legal_matter.claim
+  - legal_matter.hearing_date
+  - legal_matter.closed_date
+  optional_terms:
+  - legal_matter.type
+  - claim.client
+- id: CLM-016B
+  name: Claims with a Pending Trial
+  domain: Claims
+  bucket: Core Claims
+  line_of_business: All
+  status: draft
+  owner: Claims operations
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - trial calendar
+  - pending trials
+  group: legal
+  unit: count
+  description: Claims with an open legal matter and a trial scheduled after the as-of date. Upcoming legal exposure and workload.
+  formula: Count of distinct claims with an open legal matter whose trial date is after the as-of date, optionally within
+    a horizon.
+  math_formula: |
+    Pending Trial(t) = count distinct legal_matter.claim over matters with closed_date empty AND trial_date > t
+    Within horizon h: t < trial_date ≤ t + h, for each h in horizon_days
+  parameters:
+    horizon_days:
+      default:
+      - 30
+      - 60
+      - 90
+      description: Look-ahead windows in days for the 'next N days' view.
+  dimensions:
+  - client
+  - days_until_event
+  - matter_type
+  required_terms:
+  - legal_matter.claim
+  - legal_matter.trial_date
+  - legal_matter.closed_date
+  optional_terms:
+  - legal_matter.type
+  - claim.client
+- id: CLM-016C
+  name: Claims with a Pending Mediation
+  domain: Claims
+  bucket: Core Claims
+  line_of_business: All
+  status: draft
+  owner: Claims operations
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - upcoming mediations
+  - pending mediations
+  group: legal
+  unit: count
+  description: Claims with an open legal matter and a mediation scheduled after the as-of date. Upcoming legal exposure and
+    workload.
+  formula: Count of distinct claims with an open legal matter whose mediation date is after the as-of date, optionally within
+    a horizon.
+  math_formula: |
+    Pending Mediation(t) = count distinct legal_matter.claim over matters with closed_date empty AND mediation_date > t
+    Within horizon h: t < mediation_date ≤ t + h, for each h in horizon_days
+  parameters:
+    horizon_days:
+      default:
+      - 30
+      - 60
+      - 90
+      description: Look-ahead windows in days for the 'next N days' view.
+  dimensions:
+  - client
+  - days_until_event
+  - matter_type
+  required_terms:
+  - legal_matter.claim
+  - legal_matter.mediation_date
+  - legal_matter.closed_date
+  optional_terms:
+  - legal_matter.type
+  - claim.client
+- id: CLM-017
+  name: Paid Losses and Expenses
+  domain: Claims
+  bucket: Core Claims
+  line_of_business: All
+  status: draft
+  owner: Claims finance
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - claim payments
+  - paid amounts
+  - indemnity and expense paid
+  group: claim_financials
+  unit: amount
+  description: Money paid out on claims in the period, split by cost type (loss or expense).
+  formula: Sum of final claim payments booked in the period.
+  math_formula: |
+    Paid(P) = Σ claim_transactions 1[ type = payment AND final = yes AND booked_date in P ] × amount
+    Break down by cost_type
+  dimensions:
+  - cost_type
+  - line_of_business
+  - client
+  - catastrophe
+  - month
+  required_terms:
+  - claim_transaction.claim
+  - claim_transaction.type
+  - claim_transaction.cost_type
+  - claim_transaction.amount
+  - claim_transaction.booked_date
+  - claim_transaction.final
+  optional_terms:
+  - claim.line_of_business
+  - claim.client
+  - claim.catastrophe
+- id: CLM-018
+  name: Outstanding Reserves
+  domain: Claims
+  bucket: Core Claims
+  line_of_business: All
+  status: draft
+  owner: Claims finance
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - case reserves
+  - open reserves
+  - outstanding losses
+  group: claim_financials
+  unit: amount
+  description: Money set aside for what open claims are still expected to cost, at the as-of date.
+  formula: Reserves set to date minus payments that reduce reserves to date, per claim, never below zero.
+  math_formula: |
+    Outstanding Reserve(t) = Σ claims max( 0, R_c(t) − E_c(t) )
+    R_c(t) = Σ final reserve transactions on claim c with booked_date ≤ t
+    E_c(t) = Σ final payments on claim c with booked_date ≤ t AND erodes_reserve = yes
+  dimensions:
+  - cost_type
+  - line_of_business
+  - client
+  - catastrophe
+  - month_end
+  required_terms:
+  - claim_transaction.claim
+  - claim_transaction.type
+  - claim_transaction.amount
+  - claim_transaction.booked_date
+  - claim_transaction.final
+  - claim_transaction.erodes_reserve
+  optional_terms:
+  - claim_transaction.cost_type
+  - claim.line_of_business
+  - claim.client
+  - claim.catastrophe
+- id: CLM-019A
+  name: Incurred Losses
+  domain: Claims
+  bucket: Core Claims
+  line_of_business: All
+  status: draft
+  owner: Claims finance
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - gross incurred
+  - total incurred
+  group: claim_financials
+  unit: amount
+  description: 'Total expected cost of claims: paid to date plus what is still reserved.'
+  formula: Final payments booked to date plus outstanding reserves at the as-of date.
+  math_formula: |
+    Incurred(t) = Σ final payments with booked_date ≤ t + Outstanding Reserve(t)
+  dimensions:
+  - cost_type
+  - line_of_business
+  - client
+  - catastrophe
+  - accident_year
+  required_terms:
+  - claim_transaction.claim
+  - claim_transaction.type
+  - claim_transaction.amount
+  - claim_transaction.booked_date
+  - claim_transaction.final
+  - claim_transaction.erodes_reserve
+  optional_terms:
+  - claim_transaction.cost_type
+  - claim.loss_date
+  - claim.line_of_business
+  - claim.client
+  - claim.catastrophe
+- id: CLM-019B
+  name: Net Incurred Losses
+  domain: Claims
+  bucket: Core Claims
+  line_of_business: All
+  status: draft
+  owner: Claims finance
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - incurred net of recoveries
+  group: claim_financials
+  unit: amount
+  description: Incurred losses after recoveries such as subrogation and salvage.
+  formula: Incurred losses minus final recoveries booked to date.
+  math_formula: |
+    Net Incurred(t) = Incurred(t) − Σ final recoveries with booked_date ≤ t
+  dimensions:
+  - cost_type
+  - line_of_business
+  - client
+  - catastrophe
+  - accident_year
+  required_terms:
+  - claim_transaction.claim
+  - claim_transaction.type
+  - claim_transaction.amount
+  - claim_transaction.booked_date
+  - claim_transaction.final
+  - claim_transaction.erodes_reserve
+  optional_terms:
+  - claim_transaction.cost_type
+  - claim.loss_date
+  - claim.line_of_business
+  - claim.client
+  - claim.catastrophe
+- id: CLM-020A
+  name: Catastrophe Claims
+  domain: Claims
+  bucket: Core Claims
+  line_of_business: All
+  status: draft
+  owner: Claims operations
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - CAT claims
+  - event claims
+  group: inventory
+  unit: count
+  description: Claims caused by a declared catastrophe event, reported in the period.
+  formula: Count of claims reported in the period that are linked to a catastrophe.
+  math_formula: |
+    Cat Claims(P) = Σ claims 1[ reported_date in P AND catastrophe is not empty ]
+  dimensions:
+  - catastrophe
+  - line_of_business
+  - client
+  - week
+  required_terms:
+  - claim.id
+  - claim.reported_date
+  - claim.catastrophe
+  optional_terms:
+  - catastrophe.name
+  - catastrophe.type
+  - claim.line_of_business
+  - claim.client
+- id: CLM-020B
+  name: Catastrophe Claim Share
+  domain: Claims
+  bucket: Core Claims
+  line_of_business: All
+  status: draft
+  owner: Claims operations
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - CAT share of new claims
+  group: inventory
+  unit: percent
+  description: Share of new claims caused by a declared catastrophe event.
+  formula: Catastrophe claims divided by all new claims in the period.
+  math_formula: |
+    Cat Share (%) = Cat Claims(P) ÷ New Claims(P) × 100
+  dimensions:
+  - catastrophe
+  - line_of_business
+  - client
+  - week
+  required_terms:
+  - claim.id
+  - claim.reported_date
+  - claim.catastrophe
+  optional_terms:
+  - catastrophe.type
+  - claim.line_of_business
+  - claim.client
+- id: CLM-021A
+  name: Loss Ratio
+  domain: Claims
+  bucket: Core Claims
+  line_of_business: All
+  status: draft
+  owner: Actuarial
+  applies_to:
+  - carrier
+  synonyms:
+  - calendar-year loss ratio
+  - pure loss ratio
+  group: claim_financials
+  unit: percent
+  description: Claims cost as a share of premium earned. The headline profitability measure. Uses claims and policy data together.
+  formula: Calendar-period incurred loss (paid in the period plus change in loss reserves) divided by premium earned in the
+    period.
+  math_formula: |
+    Loss Ratio (%) = Incurred Loss(P) ÷ Earned Premium(P) × 100
+    Incurred Loss(P) = Paid(P, cost_type = loss) + Outstanding Reserve(period_end, loss) − Outstanding Reserve(period_start, loss)
+    Earned Premium(P) as POL-003
+  business_rules:
+  - 'Carrier only: needs earned premium.'
+  dimensions:
+  - line_of_business
+  - state
+  - product
+  - catastrophe_vs_non_catastrophe
+  - quarter
+  required_terms:
+  - claim_transaction.type
+  - claim_transaction.cost_type
+  - claim_transaction.amount
+  - claim_transaction.booked_date
+  - claim_transaction.final
+  - claim_transaction.erodes_reserve
+  - claim.policy
+  - policy.term_expiration_date
+  - policy_transaction.policy
+  - policy_transaction.effective_date
+  - policy_transaction.booked_date
+  - policy_transaction.written_premium_change
+  optional_terms:
+  - claim.catastrophe
+  - policy.line_of_business
+  - policy.state
+  - policy.product
+- id: CLM-021B
+  name: Loss and LAE Ratio
+  domain: Claims
+  bucket: Core Claims
+  line_of_business: All
+  status: draft
+  owner: Actuarial
+  applies_to:
+  - carrier
+  synonyms:
+  - loss and loss adjustment expense ratio
+  - LLAE ratio
+  group: claim_financials
+  unit: percent
+  description: Claims cost including adjusting and legal expense, as a share of premium earned.
+  formula: As CLM-021A, with loss and expense cost types together.
+  math_formula: |
+    Loss and LAE Ratio (%) = Incurred Loss and Expense(P) ÷ Earned Premium(P) × 100
+    Incurred Loss and Expense(P) = as CLM-021A with cost_type in (loss, expense)
+  business_rules:
+  - 'Carrier only: needs earned premium.'
+  dimensions:
+  - line_of_business
+  - state
+  - product
+  - catastrophe_vs_non_catastrophe
+  - quarter
+  required_terms:
+  - claim_transaction.type
+  - claim_transaction.cost_type
+  - claim_transaction.amount
+  - claim_transaction.booked_date
+  - claim_transaction.final
+  - claim_transaction.erodes_reserve
+  - claim.policy
+  - policy.term_expiration_date
+  - policy_transaction.policy
+  - policy_transaction.effective_date
+  - policy_transaction.booked_date
+  - policy_transaction.written_premium_change
+  optional_terms:
+  - claim.catastrophe
+  - policy.line_of_business
+  - policy.state
+  - policy.product
+- id: CLM-022
+  name: Claim Frequency
+  domain: Claims
+  bucket: Core Claims
+  line_of_business: All
+  status: draft
+  owner: Actuarial
+  applies_to:
+  - carrier
+  synonyms:
+  - claims per exposure
+  - frequency rate
+  group: inventory
+  unit: rate
+  description: How often insured risks produce a claim. Uses claims and policy data together.
+  formula: Claims reported in the period per exposure unit of coverage earned in the period.
+  math_formula: |
+    Frequency(P) = New Claims(P) ÷ Earned Exposure(P) × exposure_unit
+    Earned Exposure(P) = Σ policy terms count( days d in P with InForce(p, d) ) ÷ days_per_year
+  parameters:
+    exposure_unit:
+      default: 1000
+      description: Report frequency per this many policy-years.
+    days_per_year:
+      default: 365
+      description: Days in one policy-year of exposure.
+  business_rules:
+  - 'Carrier only: needs policy terms. Only claims linked to a policy are counted.'
+  dimensions:
+  - line_of_business
+  - state
+  - product
+  - quarter
+  required_terms:
+  - claim.id
+  - claim.reported_date
+  - claim.policy
+  - policy.term_effective_date
+  - policy.term_expiration_date
+  - policy.cancellation_effective_date
+  - policy.reinstatement_date
+  optional_terms:
+  - policy.line_of_business
+  - policy.state
+  - policy.product
+- id: CLM-023
+  name: Pending Claims
+  domain: Claims
+  bucket: Core Claims
+  line_of_business: All
+  status: draft
+  owner: Claims operations
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - claims pending
+  - claims awaiting action
+  group: inventory
+  unit: count
+  description: Claims whose status is pending at the as-of date.
+  formula: Count of claims reported on or before the as-of date whose status at that date is pending.
+  math_formula: |
+    Pending Claims(t) = Σ claims 1[ reported_date ≤ t AND status(c, t) = pending ]
+  business_rules:
+  - Each organization defines which source statuses map to pending.
+  dimensions:
+  - client
+  - adjuster
+  - adjuster_group
+  - line_of_business
+  required_terms:
+  - claim.id
+  - claim.reported_date
+  - claim_status_change.claim
+  - claim_status_change.status
+  - claim_status_change.effective_date
+  optional_terms:
+  - claim.client
+  - claim.assigned_adjuster
+  - claim.assigned_adjuster_group
+  - claim.line_of_business
+- id: CLM-024
+  name: Closed Claims
+  domain: Claims
+  bucket: Core Claims
+  line_of_business: All
+  status: draft
+  owner: Claims operations
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - claims closed
+  - closures
+  group: inventory
+  unit: count
+  description: Claims closed in the period. Output measure for the claims team.
+  formula: Count of close events in the period.
+  math_formula: |
+    Closed Claims(P) = count( close events with effective_date in P )
+  business_rules:
+  - A claim closed twice in the period counts twice.
+  dimensions:
+  - client
+  - adjuster
+  - adjuster_group
+  - line_of_business
+  - month
+  required_terms:
+  - claim_status_change.claim
+  - claim_status_change.status
+  - claim_status_change.effective_date
+  optional_terms:
+  - claim.client
+  - claim.assigned_adjuster
+  - claim.assigned_adjuster_group
+  - claim.line_of_business
+- id: CLM-025
+  name: Notes Written
+  domain: Claims
+  bucket: Core Claims
+  line_of_business: All
+  status: draft
+  owner: Claims operations
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - claim notes
+  - notepad activity
+  - file notes
+  group: activity
+  unit: count
+  description: Notes written on claims in the period. Shows how actively files are being documented.
+  formula: Count of notes created in the period.
+  math_formula: |
+    Notes Written(P) = Σ notes 1[ created_date in P ]
+  dimensions:
+  - user
+  - user_group
+  - note_type
+  - month
+  required_terms:
+  - note.claim
+  - note.created_date
+  optional_terms:
+  - note.author
+  - note.type
+  - user.name
+- id: CLM-026
+  name: Documents Created
+  domain: Claims
+  bucket: Core Claims
+  line_of_business: All
+  status: draft
+  owner: Claims operations
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - claim documents
+  - correspondence volume
+  - documents attached
+  group: activity
+  unit: count
+  description: Documents created or attached on claims in the period.
+  formula: Count of documents created in the period.
+  math_formula: |
+    Documents Created(P) = Σ documents 1[ created_date in P ]
+  dimensions:
+  - user
+  - user_group
+  - document_type
+  - month
+  required_terms:
+  - document.claim
+  - document.created_date
+  optional_terms:
+  - document.author
+  - document.type
+  - user.name
+- id: CLM-027
+  name: Tasks Completed per User
+  domain: Claims
+  bucket: Core Claims
+  line_of_business: All
+  status: draft
+  owner: Claims operations
+  applies_to:
+  - carrier
+  - TPA
+  - self-insured
+  synonyms:
+  - diaries completed per adjuster
+  - user productivity
+  - activities completed
+  group: activity
+  unit: count
+  description: Diaries each user completed in the period. Productivity and workload balance.
+  formula: Count of diaries completed in the period, by assigned user.
+  math_formula: |
+    Completed(u, P) = Σ diaries 1[ completed_date in P AND assigned_user = u ]
+  business_rules:
+  - Credits the user the diary is assigned to when it is completed.
+  dimensions:
+  - user
+  - user_group
+  - month
+  required_terms:
+  - diary.completed_date
+  - diary.assigned_user
+  - user.name
+  optional_terms:
+  - user_group.name
+  - diary.mandatory
+- id: POL-001
+  name: Policies In Force
+  domain: Policy
+  bucket: Policy
+  line_of_business: All
+  status: draft
+  owner: Underwriting and product
+  applies_to:
+  - carrier
+  synonyms:
+  - PIF
+  - in-force count
+  - book size
+  group: portfolio
+  unit: count
+  description: Number of policy terms providing coverage at the as-of date. The size of the book.
+  formula: Count of policy terms in force at the as-of date.
+  math_formula: |
+    PIF(t) = Σ policy terms 1[ InForce(p, t) ]
+  business_rules:
+  - A cancelled term is out of force from its cancellation date until any reinstatement date.
+  dimensions:
+  - line_of_business
+  - product
+  - state
+  - agency
+  - new_vs_renewal
+  - month_end
+  required_terms:
+  - policy.number
+  - policy.term_effective_date
+  - policy.term_expiration_date
+  - policy.cancellation_effective_date
+  - policy.reinstatement_date
+  optional_terms:
+  - policy.line_of_business
+  - policy.product
+  - policy.state
+  - policy.agency
+  - policy.new_business
+- id: POL-002
+  name: Written Premium
+  domain: Policy
+  bucket: Policy
+  line_of_business: All
+  status: draft
+  owner: Underwriting and product
+  applies_to:
+  - carrier
+  synonyms:
+  - WP
+  - gross written premium
+  - booked premium
+  group: production
+  unit: amount
+  description: Premium booked in the period from new business, renewals, endorsements, cancellations and reinstatements.
+  formula: Sum of written premium changes on policy transactions booked in the period.
+  math_formula: |
+    Written Premium(P) = Σ policy transactions 1[ booked_date in P ] × written_premium_change
+    Break down by type
+  dimensions:
+  - transaction_type
+  - line_of_business
+  - product
+  - state
+  - agency
+  - month
+  required_terms:
+  - policy_transaction.policy
+  - policy_transaction.type
+  - policy_transaction.booked_date
+  - policy_transaction.written_premium_change
+  optional_terms:
+  - policy.line_of_business
+  - policy.product
+  - policy.state
+  - policy.agency
+- id: POL-003
+  name: Earned Premium
+  domain: Policy
+  bucket: Policy
+  line_of_business: All
+  status: draft
+  owner: Underwriting and product
+  applies_to:
+  - carrier
+  synonyms:
+  - EP
+  - premium earned
+  group: production
+  unit: amount
+  description: Part of written premium that relates to coverage already provided. Base for loss ratio.
+  formula: Each transaction's premium change is earned evenly from its own effective date to the term's expiration date. Earned
+    premium for the period is earned-to-date at period end minus earned-to-date at period start, each using only transactions
+    booked by that date.
+  math_formula: |
+    EP_to_date(d) = Σ policy transactions x with booked_date < d :
+      written_premium_change_x × clamp( (d − effective_date_x) ÷ (term_expiration_date − effective_date_x), 0, 1 )
+    Earned Premium(P) = EP_to_date(period_end) − EP_to_date(period_start)
+  business_rules:
+  - 'Earned in past periods never changes: a backdated transaction catches up in the period it is booked.'
+  - A cancellation's negative premium change earns from the cancellation date, so only the unused part of the term is removed.
+  dimensions:
+  - line_of_business
+  - product
+  - state
+  - month
+  required_terms:
+  - policy_transaction.policy
+  - policy_transaction.effective_date
+  - policy_transaction.booked_date
+  - policy_transaction.written_premium_change
+  - policy.term_expiration_date
+  optional_terms:
+  - policy.line_of_business
+  - policy.product
+  - policy.state
+- id: POL-004A
+  name: New Business Policies Written
+  domain: Policy
+  bucket: Policy
+  line_of_business: All
+  status: draft
+  owner: Sales and distribution
+  applies_to:
+  - carrier
+  synonyms:
+  - new policies
+  - NB count
+  - new sales
+  group: production
+  unit: count
+  description: New policies written in the period. Growth measure.
+  formula: Count of new business transactions booked in the period.
+  math_formula: |
+    New Policies(P) = Σ policy transactions 1[ type = new business AND booked_date in P ]
+  dimensions:
+  - agency
+  - product
+  - state
+  - month
+  required_terms:
+  - policy_transaction.policy
+  - policy_transaction.type
+  - policy_transaction.booked_date
+  optional_terms:
+  - policy.agency
+  - policy.product
+  - policy.state
+- id: POL-004B
+  name: New Business Written Premium
+  domain: Policy
+  bucket: Policy
+  line_of_business: All
+  status: draft
+  owner: Sales and distribution
+  applies_to:
+  - carrier
+  synonyms:
+  - NB premium
+  - new business premium
+  group: production
+  unit: amount
+  description: Premium from new policies written in the period.
+  formula: Sum of written premium changes on new business transactions booked in the period.
+  math_formula: |
+    New Business Premium(P) = Σ policy transactions 1[ type = new business AND booked_date in P ] × written_premium_change
+  dimensions:
+  - agency
+  - product
+  - state
+  - month
+  required_terms:
+  - policy_transaction.policy
+  - policy_transaction.type
+  - policy_transaction.booked_date
+  - policy_transaction.written_premium_change
+  optional_terms:
+  - policy.agency
+  - policy.product
+  - policy.state
+- id: POL-004C
+  name: Average New Business Premium
+  domain: Policy
+  bucket: Policy
+  line_of_business: All
+  status: draft
+  owner: Sales and distribution
+  applies_to:
+  - carrier
+  synonyms:
+  - average NB premium
+  - new business average premium
+  group: production
+  unit: amount
+  description: Average premium per new policy written in the period.
+  formula: New business written premium divided by new policies written.
+  math_formula: |
+    Avg New Business Premium(P) = New Business Premium(P) ÷ New Policies(P)
+  dimensions:
+  - agency
+  - product
+  - state
+  - month
+  required_terms:
+  - policy_transaction.policy
+  - policy_transaction.type
+  - policy_transaction.booked_date
+  - policy_transaction.written_premium_change
+  optional_terms:
+  - policy.agency
+  - policy.product
+  - policy.state
+- id: POL-005A
+  name: Policy Retention Rate
+  domain: Policy
+  bucket: Policy
+  line_of_business: All
+  status: draft
+  owner: Underwriting and product
+  applies_to:
+  - carrier
+  synonyms:
+  - renewal retention
+  - retention ratio
+  - renewal rate
+  group: retention
+  unit: percent
+  description: Share of policies up for renewal that renewed. Retention drives profit more than new sales.
+  formula: Terms expiring in the period that have a renewal term that took effect, divided by terms up for renewal.
+  math_formula: |
+    Up for Renewal(P) = policy terms with term_expiration_date in P AND InForce(p, term_expiration_date − 1 day)
+    Renewed(P) = terms in Up for Renewal(P) that are the prior_term of a term that took effect
+    Retention (%) = |Renewed(P)| ÷ |Up for Renewal(P)| × 100
+  business_rules:
+  - Terms cancelled and not reinstated before expiry are not up for renewal.
+  dimensions:
+  - product
+  - state
+  - agency
+  - month
+  required_terms:
+  - policy.number
+  - policy.prior_term
+  - policy.term_effective_date
+  - policy.term_expiration_date
+  - policy.cancellation_effective_date
+  - policy.reinstatement_date
+  optional_terms:
+  - policy.product
+  - policy.state
+  - policy.agency
+- id: POL-005B
+  name: Premium Retention Rate
+  domain: Policy
+  bucket: Policy
+  line_of_business: All
+  status: draft
+  owner: Underwriting and product
+  applies_to:
+  - carrier
+  synonyms:
+  - renewal premium retention
+  group: retention
+  unit: percent
+  description: Renewal premium kept compared with the premium that was up for renewal. Reflects both lost policies and rate
+    changes.
+  formula: Written premium of renewal terms divided by written premium of terms up for renewal.
+  math_formula: |
+    Premium Retention (%) = Σ term_written_premium of renewal terms ÷ Σ term_written_premium of Up for Renewal(P) × 100
+    Up for Renewal(P) as POL-005A
+  dimensions:
+  - product
+  - state
+  - agency
+  - month
+  required_terms:
+  - policy.number
+  - policy.prior_term
+  - policy.term_written_premium
+  - policy.term_effective_date
+  - policy.term_expiration_date
+  - policy.cancellation_effective_date
+  - policy.reinstatement_date
+  optional_terms:
+  - policy.product
+  - policy.state
+  - policy.agency
+- id: POL-006
+  name: Cancellation Rate
+  domain: Policy
+  bucket: Policy
+  line_of_business: All
+  status: draft
+  owner: Underwriting and product
+  applies_to:
+  - carrier
+  synonyms:
+  - mid-term cancellation rate
+  - lapse rate
+  group: retention
+  unit: percent
+  description: Share of the book cancelled mid-term and not reinstated, by reason.
+  formula: Terms cancelled with an effective date in the period and not reinstated, divided by policies in force at the start
+    of the period.
+  math_formula: |
+    Cancelled(P) = Σ policy terms 1[ cancellation_effective_date in P AND reinstatement_date is empty ]
+    Cancellation Rate (%) = Cancelled(P) ÷ PIF(period_start) × 100, by cancellation_reason_category
+  business_rules:
+  - Cancellations later reinstated are excluded here and counted in BIL-006C.
+  - 'Measured at the report date: a cancellation reinstated after that date drops out on the next run.'
+  dimensions:
+  - cancellation_reason
+  - product
+  - state
+  - agency
+  - month
+  required_terms:
+  - policy.number
+  - policy.cancellation_effective_date
+  - policy.cancellation_reason_category
+  - policy.term_effective_date
+  - policy.term_expiration_date
+  - policy.cancellation_effective_date
+  - policy.reinstatement_date
+  optional_terms:
+  - policy.product
+  - policy.state
+  - policy.agency
+- id: POL-007
+  name: Non-Renewal Rate
+  domain: Policy
+  bucket: Policy
+  line_of_business: All
+  status: draft
+  owner: Underwriting and product
+  applies_to:
+  - carrier
+  synonyms:
+  - company non-renewal rate
+  group: retention
+  unit: percent
+  description: Share of policies up for renewal that the company chose not to renew. Shows underwriting action on the book.
+  formula: Terms up for renewal in the period that the company non-renewed, divided by terms up for renewal.
+  math_formula: |
+    Non-Renewal Rate (%) = count( terms in Up for Renewal(P) with non_renewal_by_company = yes ) ÷ |Up for Renewal(P)| × 100
+    Up for Renewal(P) as POL-005A
+  dimensions:
+  - non_renewal_reason
+  - product
+  - state
+  - month
+  required_terms:
+  - policy.non_renewal_by_company
+  - policy.term_effective_date
+  - policy.term_expiration_date
+  - policy.cancellation_effective_date
+  - policy.reinstatement_date
+  optional_terms:
+  - policy.non_renewal_reason
+  - policy.product
+  - policy.state
+- id: POL-008A
+  name: Quote-to-Bind Ratio
+  domain: Policy
+  bucket: Policy
+  line_of_business: All
+  status: draft
+  owner: Sales and distribution
+  applies_to:
+  - carrier
+  synonyms:
+  - bind ratio
+  - hit ratio
+  - conversion rate
+  group: production
+  unit: percent
+  description: Share of quotes that turn into policies. Measures sales conversion by agency and product.
+  formula: Quotes created in the period that were bound, divided by quotes created in the period.
+  math_formula: |
+    Bind Ratio (%) = count( quotes with created_date in P AND bound_date not empty ) ÷ count( quotes with created_date in P ) × 100
+  business_rules:
+  - 'Measured at the report date: quotes still open can bind later.'
+  dimensions:
+  - agency
+  - product
+  - state
+  - month
+  required_terms:
+  - quote.id
+  - quote.created_date
+  - quote.bound_date
+  optional_terms:
+  - quote.agency
+  - quote.product
+  - quote.state
+- id: POL-008B
+  name: Average Days from Quote to Bind
+  domain: Policy
+  bucket: Policy
+  line_of_business: All
+  status: draft
+  owner: Sales and distribution
+  applies_to:
+  - carrier
+  synonyms:
+  - quote-to-bind time
+  - bind cycle time
+  group: production
+  unit: days
+  description: How long bound quotes took to bind.
+  formula: Average of bound date minus created date, for quotes created in the period that were bound.
+  math_formula: |
+    Avg Days to Bind = average( bound_date − created_date ) over quotes with created_date in P AND bound_date not empty
+  dimensions:
+  - agency
+  - product
+  - state
+  - month
+  required_terms:
+  - quote.id
+  - quote.created_date
+  - quote.bound_date
+  optional_terms:
+  - quote.agency
+  - quote.product
+  - quote.state
+- id: POL-009
+  name: Average Written Premium per Policy
+  domain: Policy
+  bucket: Policy
+  line_of_business: All
+  status: draft
+  owner: Underwriting and product
+  applies_to:
+  - carrier
+  synonyms:
+  - average premium
+  - premium per policy
+  group: production
+  unit: amount
+  description: Average premium per policy term starting in the period. Tracks rate and mix changes.
+  formula: Total net written premium of terms starting in the period divided by the number of those terms.
+  math_formula: |
+    Avg Premium(P) = Σ term_written_premium ÷ count( policy terms with term_effective_date in P )
+    Break down by new_business
+  dimensions:
+  - new_vs_renewal
+  - product
+  - state
+  - month
+  required_terms:
+  - policy.term_effective_date
+  - policy.term_written_premium
+  - policy.new_business
+  optional_terms:
+  - policy.product
+  - policy.state
+- id: BIL-001
+  name: Amount Billed
+  domain: Billing
+  bucket: Billing
+  line_of_business: All
+  status: draft
+  owner: Billing operations
+  applies_to:
+  - carrier
+  synonyms:
+  - billed amount
+  - invoiced amount
+  group: receivables
+  unit: amount
+  description: Total billed in the period, split into premium and charges.
+  formula: Sum of invoice amounts for invoices produced in the period.
+  math_formula: |
+    Billed(P) = Σ invoices 1[ date in P ] × amount
+    Break down into premium_amount and charges_amount
+  dimensions:
+  - product
+  - pay_plan
+  - bill_to
+  - month
+  required_terms:
+  - invoice.account
+  - invoice.date
+  - invoice.amount
+  optional_terms:
+  - invoice.premium_amount
+  - invoice.charges_amount
+  - billing_account.policy
+  - policy.pay_plan
+  - policy.bill_to
+- id: BIL-002
+  name: Cash Collected
+  domain: Billing
+  bucket: Billing
+  line_of_business: All
+  status: draft
+  owner: Billing operations
+  applies_to:
+  - carrier
+  synonyms:
+  - net cash received
+  - collections
+  group: cash
+  unit: amount
+  description: Money received in the period after reversals.
+  formula: Payments received in the period minus payments reversed in the period.
+  math_formula: |
+    Cash Collected(P) = Σ payments 1[ received_date in P ] × amount − Σ payments 1[ reversal_date in P ] × amount
+  dimensions:
+  - payment_method
+  - bill_to
+  - month
+  required_terms:
+  - payment.received_date
+  - payment.amount
+  - payment.reversal_date
+  optional_terms:
+  - payment.method
+  - payment.account
+  - policy.bill_to
+- id: BIL-003A
+  name: Installment Collection Rate
+  domain: Billing
+  bucket: Billing
+  line_of_business: All
+  status: draft
+  owner: Billing operations
+  applies_to:
+  - carrier
+  synonyms:
+  - collection ratio
+  - collected vs due
+  group: receivables
+  unit: percent
+  description: How much of what fell due in the period has been paid, as of the as-of date.
+  formula: Amount paid as of the as-of date on installments due in the period, divided by the amount due.
+  math_formula: |
+    Paid_i(d) = Σ installment_payments to installment i with applied_date ≤ d AND (reversal_date is empty OR reversal_date > d) × amount
+    Collection Rate (%) = Σ Paid_i(t) ÷ Σ amount_due_i × 100, over installments with due_date in P
+  business_rules:
+  - Uses payment application dates, so the rate can be rebuilt for any past as-of date.
+  dimensions:
+  - pay_plan
+  - bill_to
+  - product
+  - month
+  required_terms:
+  - installment.id
+  - installment.due_date
+  - installment.amount_due
+  - installment_payment.installment
+  - installment_payment.applied_date
+  - installment_payment.amount
+  - installment_payment.reversal_date
+  optional_terms:
+  - installment.policy
+  - policy.pay_plan
+  - policy.bill_to
+  - policy.product
+- id: BIL-003B
+  name: On-Time Payment Rate
+  domain: Billing
+  bucket: Billing
+  line_of_business: All
+  status: draft
+  owner: Billing operations
+  applies_to:
+  - carrier
+  synonyms:
+  - on-time installment rate
+  - timely payment rate
+  group: receivables
+  unit: percent
+  description: Share of installments paid in full by their due date plus any grace days.
+  formula: Installments due in the period that were fully paid by the due date plus grace days, divided by installments due
+    in the period.
+  math_formula: |
+    Paid_i(d) = Σ installment_payments to installment i with applied_date ≤ d AND (reversal_date is empty OR reversal_date > d) × amount
+    On-Time Rate (%) = count( due_date in P AND Paid_i(due_date + grace_days) ≥ amount_due ) ÷ count( due_date in P ) × 100
+  parameters:
+    grace_days:
+      default: 0
+      description: Days after the due date that still count as on time.
+  dimensions:
+  - pay_plan
+  - bill_to
+  - product
+  - month
+  required_terms:
+  - installment.id
+  - installment.due_date
+  - installment.amount_due
+  - installment_payment.installment
+  - installment_payment.applied_date
+  - installment_payment.amount
+  - installment_payment.reversal_date
+  optional_terms:
+  - installment.policy
+  - policy.pay_plan
+  - policy.bill_to
+  - policy.product
+- id: BIL-004A
+  name: Outstanding Receivables
+  domain: Billing
+  bucket: Billing
+  line_of_business: All
+  status: draft
+  owner: Billing operations
+  applies_to:
+  - carrier
+  synonyms:
+  - open receivables
+  - accounts receivable
+  - AR balance
+  group: receivables
+  unit: amount
+  description: Amount billed but not yet paid at the as-of date, by days past due.
+  formula: Unpaid amount at the as-of date on billed installments, bucketed by days past due.
+  math_formula: |
+    Paid_i(d) = Σ installment_payments to installment i with applied_date ≤ d AND (reversal_date is empty OR reversal_date > d) × amount
+    Outstanding_i(t) = amount_due_i − Paid_i(t), for installments with billed_date ≤ t
+    Days Past Due_i = t − due_date_i; 0 or less = current
+    Outstanding(t, band) = Σ Outstanding_i(t) with Days Past Due_i in band; bands from aging_band_edges
+  parameters:
+    aging_band_edges:
+      default:
+      - 30
+      - 60
+      - 90
+      description: Upper edge in days past due of each band; a final band holds everything older.
+  business_rules:
+  - Uses payment application dates, so aging can be rebuilt for any past as-of date.
+  - Overpaid installments (negative outstanding) are reported as unapplied credit, not netted here.
+  dimensions:
+  - age_band
+  - pay_plan
+  - bill_to
+  - product
+  required_terms:
+  - installment.id
+  - installment.billed_date
+  - installment.due_date
+  - installment.amount_due
+  - installment_payment.installment
+  - installment_payment.applied_date
+  - installment_payment.amount
+  - installment_payment.reversal_date
+  optional_terms:
+  - installment.policy
+  - policy.pay_plan
+  - policy.bill_to
+  - policy.product
+- id: BIL-004B
+  name: Receivables Past Due Over Threshold
+  domain: Billing
+  bucket: Billing
+  line_of_business: All
+  status: draft
+  owner: Billing operations
+  applies_to:
+  - carrier
+  synonyms:
+  - aged receivables share
+  - past due over 30 days
+  group: receivables
+  unit: percent
+  description: Share of outstanding receivables more than the threshold days past due. Old balances are the ones that get
+    written off.
+  formula: Outstanding amount past the threshold divided by all outstanding receivables at the as-of date.
+  math_formula: |
+    % Past Due Over Threshold = Σ Outstanding_i(t) with Days Past Due_i > past_due_days ÷ Outstanding(t) × 100
+    Outstanding_i(t) and Days Past Due_i as BIL-004A
+  parameters:
+    past_due_days:
+      default: 30
+      description: Days past due above which a balance counts as aged.
+  dimensions:
+  - pay_plan
+  - bill_to
+  - product
+  required_terms:
+  - installment.id
+  - installment.billed_date
+  - installment.due_date
+  - installment.amount_due
+  - installment_payment.installment
+  - installment_payment.applied_date
+  - installment_payment.amount
+  - installment_payment.reversal_date
+  optional_terms:
+  - installment.policy
+  - policy.pay_plan
+  - policy.bill_to
+  - policy.product
+- id: BIL-005A
+  name: Payment Reversal Rate (count)
+  domain: Billing
+  bucket: Billing
+  line_of_business: All
+  status: draft
+  owner: Billing operations
+  applies_to:
+  - carrier
+  synonyms:
+  - NSF rate
+  - bounced payment rate
+  group: cash
+  unit: percent
+  description: Share of payments that bounced or were reversed. Early warning for non-payment cancellations.
+  formula: Payments received in the period that were later reversed, divided by payments received in the period.
+  math_formula: |
+    Reversal Rate (%) = count( received_date in P AND reversal_date not empty ) ÷ count( received_date in P ) × 100
+  business_rules:
+  - 'Measured at the report date: payments late in the period can still be reversed.'
+  dimensions:
+  - reversal_reason
+  - payment_method
+  - month
+  required_terms:
+  - payment.received_date
+  - payment.reversal_date
+  optional_terms:
+  - payment.reversal_reason
+  - payment.method
+- id: BIL-005B
+  name: Payment Reversal Rate (amount)
+  domain: Billing
+  bucket: Billing
+  line_of_business: All
+  status: draft
+  owner: Billing operations
+  applies_to:
+  - carrier
+  synonyms:
+  - NSF amount rate
+  group: cash
+  unit: percent
+  description: Share of money received in the period that was later reversed.
+  formula: Amount of payments received in the period that were later reversed, divided by the amount received in the period.
+  math_formula: |
+    Reversal Rate by Amount (%) = Σ amount( received_date in P AND reversal_date not empty ) ÷ Σ amount( received_date in P ) × 100
+  dimensions:
+  - reversal_reason
+  - payment_method
+  - month
+  required_terms:
+  - payment.received_date
+  - payment.amount
+  - payment.reversal_date
+  optional_terms:
+  - payment.reversal_reason
+  - payment.method
+- id: BIL-006A
+  name: Non-Payment Notices Issued
+  domain: Billing
+  bucket: Billing
+  line_of_business: All
+  status: draft
+  owner: Billing operations
+  applies_to:
+  - carrier
+  synonyms:
+  - notices of cancellation for non-payment
+  - NOC count
+  group: collections
+  unit: count
+  description: Notices of cancellation for non-payment issued in the period.
+  formula: Count of non-payment notices issued in the period.
+  math_formula: |
+    Notices(P) = count( non_payment_notices with issued_date in P )
+  dimensions:
+  - pay_plan
+  - bill_to
+  - product
+  - month
+  required_terms:
+  - non_payment_notice.policy
+  - non_payment_notice.issued_date
+  optional_terms:
+  - policy.pay_plan
+  - policy.bill_to
+  - policy.product
+- id: BIL-006B
+  name: Non-Payment Cure Rate
+  domain: Billing
+  bucket: Billing
+  line_of_business: All
+  status: draft
+  owner: Billing operations
+  applies_to:
+  - carrier
+  synonyms:
+  - notice cure rate
+  - saved from cancellation
+  group: collections
+  unit: percent
+  description: Share of non-payment notices where the policy was not cancelled for non-payment by the scheduled date.
+  formula: Notices issued in the period with no non-payment cancellation of that policy between the notice and the scheduled
+    cancellation date, divided by notices issued.
+  math_formula: |
+    Cured_n = NOT ( cancellation_reason_category = non-payment AND issued_date ≤ cancellation_effective_date ≤ scheduled_cancellation_date )
+    Cure Rate (%) = count( notices with issued_date in P AND Cured_n ) ÷ Notices(P) × 100
+  business_rules:
+  - A policy cancelled and then reinstated is not cured; it counts in BIL-006C.
+  - Notices whose scheduled date is after the as-of date are excluded until that date passes.
+  dimensions:
+  - pay_plan
+  - bill_to
+  - product
+  - month
+  required_terms:
+  - non_payment_notice.policy
+  - non_payment_notice.issued_date
+  - non_payment_notice.scheduled_cancellation_date
+  - policy.cancellation_effective_date
+  - policy.cancellation_reason_category
+  optional_terms:
+  - policy.pay_plan
+  - policy.bill_to
+  - policy.product
+- id: BIL-006C
+  name: Non-Payment Reinstatement Rate
+  domain: Billing
+  bucket: Billing
+  line_of_business: All
+  status: draft
+  owner: Billing operations
+  applies_to:
+  - carrier
+  synonyms:
+  - reinstatement rate
+  group: collections
+  unit: percent
+  description: Share of non-payment cancellations that were later reinstated.
+  formula: Non-payment cancellations effective in the period that have a reinstatement date, divided by non-payment cancellations
+    effective in the period.
+  math_formula: |
+    Reinstatement Rate (%) = count( cancellation_reason_category = non-payment AND cancellation_effective_date in P AND reinstatement_date not empty )
+      ÷ count( cancellation_reason_category = non-payment AND cancellation_effective_date in P ) × 100
+  business_rules:
+  - The cancellation date is kept when a term is reinstated, so reinstated cancellations are found.
+  - 'Measured at the report date: cancellations late in the period can still be reinstated.'
+  dimensions:
+  - pay_plan
+  - bill_to
+  - product
+  - month
+  required_terms:
+  - policy.cancellation_effective_date
+  - policy.cancellation_reason_category
+  - policy.reinstatement_date
+  optional_terms:
+  - policy.pay_plan
+  - policy.bill_to
+  - policy.product
+- id: BIL-007A
+  name: Write-Off Amount
+  domain: Billing
+  bucket: Billing
+  line_of_business: All
+  status: draft
+  owner: Billing operations
+  applies_to:
+  - carrier
+  synonyms:
+  - bad debt written off
+  - write-offs
+  group: collections
+  unit: amount
+  description: Amounts given up as uncollectible or too small to pursue, in the period.
+  formula: Sum of write-offs processed in the period that were not reversed.
+  math_formula: |
+    Write-Off(P) = Σ write_offs 1[ processed_date in P AND reversal_date is empty ] × amount
+  dimensions:
+  - write_off_reason
+  - product
+  - month
+  required_terms:
+  - write_off.processed_date
+  - write_off.amount
+  - write_off.reversal_date
+  optional_terms:
+  - write_off.reason
+  - write_off.account
+- id: BIL-007B
+  name: Write-Off Rate
+  domain: Billing
+  bucket: Billing
+  line_of_business: All
+  status: draft
+  owner: Billing operations
+  applies_to:
+  - carrier
+  synonyms:
+  - bad debt rate
+  group: collections
+  unit: percent
+  description: Write-offs as a share of what was billed in the period.
+  formula: Write-off amount divided by amount billed in the period.
+  math_formula: |
+    Write-Off Rate (%) = Write-Off(P) ÷ Billed(P) × 100
+  dimensions:
+  - write_off_reason
+  - product
+  - month
+  required_terms:
+  - write_off.processed_date
+  - write_off.amount
+  - write_off.reversal_date
+  - invoice.date
+  - invoice.amount
+  optional_terms:
+  - write_off.reason
+- id: BIL-008A
+  name: Refund Amount Issued
+  domain: Billing
+  bucket: Billing
+  line_of_business: All
+  status: draft
+  owner: Billing operations
+  applies_to:
+  - carrier
+  synonyms:
+  - refunds paid
+  - return premium refunded
+  group: cash
+  unit: amount
+  description: Money returned in the period, mostly after cancellations and overpayments.
+  formula: Sum of refunds issued in the period.
+  math_formula: |
+    Refund Amount(P) = Σ refunds 1[ issued_date in P ] × amount
+  dimensions:
+  - refund_reason
+  - month
+  required_terms:
+  - refund.issued_date
+  - refund.amount
+  optional_terms:
+  - refund.reason
+  - refund.account
+- id: BIL-008B
+  name: Refunds Issued
+  domain: Billing
+  bucket: Billing
+  line_of_business: All
+  status: draft
+  owner: Billing operations
+  applies_to:
+  - carrier
+  synonyms:
+  - refund count
+  group: cash
+  unit: count
+  description: Number of refunds issued in the period.
+  formula: Count of refunds issued in the period.
+  math_formula: |
+    Refunds Issued(P) = count( refunds with issued_date in P )
+  dimensions:
+  - refund_reason
+  - month
+  required_terms:
+  - refund.issued_date
+  optional_terms:
+  - refund.reason
+  - refund.account
+- id: BIL-008C
+  name: Average Days to Refund
+  domain: Billing
+  bucket: Billing
+  line_of_business: All
+  status: draft
+  owner: Billing operations
+  applies_to:
+  - carrier
+  synonyms:
+  - refund turnaround
+  - refund cycle time
+  group: cash
+  unit: days
+  description: How fast refunds are issued once they are due. Slow refunds drive complaints.
+  formula: Average of issued date minus due date, for refunds issued in the period.
+  math_formula: |
+    Avg Days to Refund = average( issued_date − due_date ) over refunds with issued_date in P
+  dimensions:
+  - refund_reason
+  - month
+  required_terms:
+  - refund.issued_date
+  - refund.due_date
+  optional_terms:
+  - refund.reason
+- id: BIL-009A
+  name: Unapplied Cash Balance
+  domain: Billing
+  bucket: Billing
+  line_of_business: All
+  status: draft
+  owner: Billing operations
+  applies_to:
+  - carrier
+  synonyms:
+  - suspense balance
+  - unapplied cash
+  group: cash
+  unit: amount
+  description: Cash received but not yet applied to an account. Unapplied cash can make a paid policy look unpaid.
+  formula: Amount in suspense at the as-of date.
+  math_formula: |
+    Suspense(t) = Σ suspense items 1[ received_date ≤ t AND (applied_date is empty OR applied_date > t) ] × amount
+  dimensions:
+  - suspense_reason
+  - age_band
+  required_terms:
+  - suspense.received_date
+  - suspense.amount
+  - suspense.applied_date
+  optional_terms:
+  - suspense.reason
+- id: BIL-009B
+  name: Average Age of Unapplied Cash
+  domain: Billing
+  bucket: Billing
+  line_of_business: All
+  status: draft
+  owner: Billing operations
+  applies_to:
+  - carrier
+  synonyms:
+  - suspense aging
+  group: cash
+  unit: days
+  description: How long unapplied cash has been waiting.
+  formula: Average days since receipt for items in suspense at the as-of date.
+  math_formula: |
+    Avg Age(t) = average( t − received_date ) over suspense items with received_date ≤ t AND (applied_date is empty OR applied_date > t)
+  dimensions:
+  - suspense_reason
+  required_terms:
+  - suspense.received_date
+  - suspense.applied_date
+  optional_terms:
+  - suspense.reason
+- id: BIL-010
+  name: Pay Plan Mix
+  domain: Billing
+  bucket: Billing
+  line_of_business: All
+  status: draft
+  owner: Billing operations
+  applies_to:
+  - carrier
+  synonyms:
+  - payment plan mix
+  - billing plan distribution
+  group: receivables
+  unit: percent
+  description: 'How policyholders pay: in full, in installments or through a third-party payer. Installment plans carry more
+    non-payment risk.'
+  formula: Policies in force at the as-of date by pay plan and bill-to, as a share of all policies in force.
+  math_formula: |
+    Mix(plan, t) = count( policy terms with InForce(p, t) AND pay_plan = plan ) ÷ PIF(t) × 100
+  dimensions:
+  - pay_plan
+  - bill_to
+  - product
+  - state
+  required_terms:
+  - policy.pay_plan
+  - policy.bill_to
+  - policy.term_effective_date
+  - policy.term_expiration_date
+  - policy.cancellation_effective_date
+  - policy.reinstatement_date
+  optional_terms:
+  - policy.product
+  - policy.state
+glossary:
+  Claims:
+    claim:
+      description: A claim handled by the organization (carrier, TPA or self-insured).
+      terms:
+        claim.id: Unique identifier of the claim.
+        claim.reported_date: Date the claim was first reported to the organization.
+        claim.loss_date: Date of the loss or injury.
+        claim.client: Client or account the claim belongs to (TPA client, self-insured employer or policy account).
+        claim.policy: Policy term the claim is made under. Empty where there is no policy (self-insured).
+        claim.jurisdiction: State or jurisdiction governing the claim.
+        claim.line_of_business: Line of business of the claim.
+        claim.catastrophe: Catastrophe event the claim is linked to. Empty if not a catastrophe claim.
+        claim.assigned_adjuster: User currently assigned to handle the claim.
+        claim.assigned_adjuster_group: Team or unit the claim is currently assigned to.
+        claim.employer_notified_date: 'Workers'' comp: date the injured worker reported the injury to the employer.'
+        claim.compensability_decision_due_date: 'Workers'' comp: legal deadline for the accept/deny decision.'
+        claim.compensability_decision_date: 'Workers'' comp: date the accept/deny decision was made.'
+        claim.compensability_decision: 'Workers'' comp: the accept/deny outcome.'
+        claim.mmi_date: 'Workers'' comp: date the worker reached maximum medical improvement.'
+        claim.modified_duty_available: 'Workers'' comp: yes/no, the employer can offer light or modified duty.'
+    claim_status_change:
+      description: One change of a claim's status. The full history is kept, so every close and reopen is counted.
+      terms:
+        claim_status_change.claim: Claim whose status changed.
+        claim_status_change.status: 'New status: open, pending or closed.'
+        claim_status_change.effective_date: Date the new status took effect.
+        claim_status_change.reason: Reason for the change (for example the reopen reason).
+    user:
+      description: A person who works claims in the claims system.
+      terms:
+        user.name: Display name of the user.
+        user_group.name: Display name of the user's team or unit.
+    diary:
+      description: A scheduled follow-up task on a claim (diary, activity).
+      terms:
+        diary.id: Unique identifier of the diary.
+        diary.claim: Claim the diary belongs to.
+        diary.due_date: Date the diary is due.
+        diary.completed_date: Date the diary was completed. Empty while open.
+        diary.assigned_user: User the diary is assigned to.
+        diary.mandatory: Yes/no, the diary is mandatory.
+        diary.escalated: Yes/no, the diary has been escalated.
+        diary.priority: Priority of the diary.
+    note:
+      description: A note written on a claim.
+      terms:
+        note.claim: Claim the note belongs to.
+        note.created_date: Date the note was written.
+        note.author: User who wrote the note.
+        note.type: Type or topic of the note.
+    document:
+      description: A document attached to or created on a claim.
+      terms:
+        document.claim: Claim the document belongs to.
+        document.created_date: Date the document was created or attached.
+        document.author: User who created or attached the document.
+        document.type: Type of document.
+    legal_matter:
+      description: A litigation or legal proceeding attached to a claim.
+      terms:
+        legal_matter.claim: Claim the matter belongs to.
+        legal_matter.hearing_date: Scheduled hearing date.
+        legal_matter.trial_date: Scheduled trial date.
+        legal_matter.mediation_date: Scheduled mediation date.
+        legal_matter.closed_date: Date the matter was closed. Empty while open.
+        legal_matter.type: Type of legal matter.
+    injury:
+      description: 'Workers'' comp: an injury to a worker recorded on a claim.'
+      terms:
+        injury.claim: Claim the injury belongs to.
+        injury.lost_time: Yes/no, the worker missed work and wage-loss benefits apply. Empty if not an injury record.
+        injury.type: Type or nature of the injury.
+        injury.returned_to_work: Yes/no, the worker has actually returned to work.
+        injury.return_to_work_date: Date the worker returned to work.
+        injury.return_to_work_valid: Yes/no, the return-to-work date has been confirmed.
+        injury.returned_to_modified_work: Yes/no, the worker returned to modified duty.
+        injury.return_to_modified_work_date: Date the worker returned to modified duty.
+        injury.last_day_worked: Last day the worker worked before the injury absence.
+    catastrophe:
+      description: A catastrophe event declared by the organization or an industry body.
+      terms:
+        catastrophe.name: Name or number of the catastrophe event.
+        catastrophe.type: Peril or type of event.
+    claim_transaction:
+      description: 'A financial movement on a claim: reserve change, payment or recovery.'
+      terms:
+        claim_transaction.claim: Claim the transaction belongs to.
+        claim_transaction.type: Reserve, payment, recovery or recovery reserve.
+        claim_transaction.cost_type: Loss or expense (adjusting and legal).
+        claim_transaction.amount: Transaction amount in reporting currency.
+        claim_transaction.booked_date: Date the transaction was booked.
+        claim_transaction.final: Yes/no, the transaction is approved and issued (not pending, voided or stopped).
+        claim_transaction.erodes_reserve: Yes/no, a payment reduces the open reserve.
+  Policy:
+    policy:
+      description: One term of an insurance policy.
+      terms:
+        policy.number: Policy number.
+        policy.term_effective_date: Date the term starts.
+        policy.term_expiration_date: Date the term is scheduled to end.
+        policy.cancellation_effective_date: Date the term was cancelled. Empty if never cancelled. Kept when the term is later
+          reinstated.
+        policy.cancellation_reason_category: Non-payment, insured request, underwriting or other.
+        policy.reinstatement_date: Date a cancelled term was reinstated. Coverage resumes from this date. Empty if not reinstated.
+        policy.term_written_premium: Net written premium for the term after all transactions.
+        policy.new_business: Yes/no, first term of the policy (not a renewal).
+        policy.prior_term: The term this term renews. Empty for new business.
+        policy.non_renewal_by_company: Yes/no, the company decided not to renew the term.
+        policy.non_renewal_reason: Reason for a company non-renewal.
+        policy.line_of_business: Line of business.
+        policy.product: Product or program.
+        policy.state: Primary rating state.
+        policy.agency: Agency or producer that wrote the policy.
+        policy.pay_plan: Pay plan (for example paid in full, 2-pay, 4-pay, monthly).
+        policy.bill_to: 'Who is billed: the insured or a third-party payer.'
+    policy_transaction:
+      description: A change booked on a policy term.
+      terms:
+        policy_transaction.policy: Policy term the transaction applies to.
+        policy_transaction.type: New business, renewal, endorsement, cancellation or reinstatement.
+        policy_transaction.effective_date: Date the change takes effect on the coverage.
+        policy_transaction.booked_date: Date the transaction was booked (accounting date).
+        policy_transaction.written_premium_change: Change in written premium from this transaction.
+    quote:
+      description: A quote for a new policy.
+      terms:
+        quote.id: Quote identifier.
+        quote.created_date: Date the quote was created.
+        quote.bound_date: Date the quote was bound into a policy. Empty if not bound.
+        quote.agency: Agency that requested the quote.
+        quote.product: Product quoted.
+        quote.state: State of the risk quoted.
+  Billing:
+    billing_account:
+      description: Account that is billed for one or more policy terms.
+      terms:
+        billing_account.id: Billing account identifier.
+        billing_account.policy: Policy term billed on the account.
+    invoice:
+      description: A bill sent to the billing account.
+      terms:
+        invoice.account: Billing account invoiced.
+        invoice.date: Date the invoice was produced.
+        invoice.due_date: Date payment is due.
+        invoice.amount: Amount billed on the invoice for the current period.
+        invoice.premium_amount: Premium part of the amount billed.
+        invoice.charges_amount: Fees, taxes and other charges part of the amount billed.
+    installment:
+      description: A scheduled amount due on a policy term.
+      terms:
+        installment.id: Installment identifier.
+        installment.policy: Policy term the installment belongs to.
+        installment.billed_date: Date the installment was first billed.
+        installment.due_date: Date the installment is due.
+        installment.amount_due: Amount due for the installment.
+    installment_payment:
+      description: Part of a payment applied to an installment, with its date, so balances can be rebuilt for any past date.
+      terms:
+        installment_payment.installment: Installment the money was applied to.
+        installment_payment.applied_date: Date the money was applied.
+        installment_payment.amount: Amount applied.
+        installment_payment.reversal_date: Date the application was reversed (for example the payment bounced). Empty if not
+          reversed.
+    payment:
+      description: Money received from the insured or a third-party payer.
+      terms:
+        payment.account: Billing account the payment was applied to.
+        payment.received_date: Date the payment was received.
+        payment.amount: Amount received.
+        payment.method: Payment method (check, card, EFT, lockbox).
+        payment.reversal_date: Date the payment was reversed. Empty if not reversed.
+        payment.reversal_reason: Reason for the reversal (for example insufficient funds).
+    non_payment_notice:
+      description: Notice that a policy will cancel unless payment is received.
+      terms:
+        non_payment_notice.policy: Policy term the notice applies to.
+        non_payment_notice.issued_date: Date the notice was issued.
+        non_payment_notice.scheduled_cancellation_date: Date the policy cancels if not paid.
+    write_off:
+      description: An amount due that is written off as uncollectible or too small to pursue.
+      terms:
+        write_off.account: Billing account written off.
+        write_off.processed_date: Date the write-off was processed.
+        write_off.amount: Amount written off.
+        write_off.reason: Reason for the write-off.
+        write_off.reversal_date: Date the write-off was reversed. Empty if not reversed.
+    refund:
+      description: Money returned to the insured or a third-party payer.
+      terms:
+        refund.account: Billing account refunded.
+        refund.due_date: Date the refund became due (for example the cancellation or overpayment date).
+        refund.issued_date: Date the refund was issued.
+        refund.amount: Amount refunded.
+        refund.reason: Reason for the refund (for example cancellation, overpayment).
+    suspense:
+      description: Cash received that could not yet be applied to an account.
+      terms:
+        suspense.received_date: Date the cash was received.
+        suspense.amount: Amount held in suspense.
+        suspense.applied_date: Date the cash was applied to an account. Empty while unapplied.
+        suspense.reason: Reason the cash could not be applied.

@@ -38,6 +38,11 @@ knowledge sources for agentic retrieval.
 | `kpis/` `requires` | What each KPI needs from the star (fact, measures, dimensions, date role) | one per KPI in the star index (`kpi_requirement`) |
 | `skills/star-schema-knowledge/` | Shareable skill: how an LLM uses this knowledge to build a star (not indexed) | |
 | `scripts/kpi_index.py` | Validator and publisher used by both workflows and by local runs | |
+| `library/` | `insurance_kpi_library.yaml` (business KPI library v0.4.0, verbatim, owned by the business) and `metric_specs.yaml` (each KPI's formula as measures in glossary terms) | not indexed yet |
+| `bindings/claims_star.yaml` | Glossary terms to `semantic.*` columns for this star, parameter values, source statuses, SME review per KPI | not indexed yet |
+| `semantic/model.yaml` | The 11 semantic views on Synapse, their columns and the only join paths | not indexed yet |
+| `scripts/metric_compiler.py` | Metric request to one SQL statement over `semantic.*`; also the 4 metric layer rules the validator runs | |
+| `tests/` | Metric compiler tests and compiled-SQL snapshots (`UPDATE_SNAPSHOTS=1` rewrites them after an intended change) | |
 
 ## Change a KPI, rule or table description
 1. Create a branch, edit or add YAML (copy an existing file). Bump `version` when the meaning changes.
@@ -65,4 +70,6 @@ knowledge sources for agentic retrieval.
 python scripts/kpi_index.py validate              # committed HEAD, as the pull request check runs it
 python scripts/kpi_index.py validate --worktree   # files on disk, before you commit
 python scripts/kpi_index.py publish --dry-run
+python -m pytest tests -q                                       # metric compiler and snapshots
+python scripts/metric_compiler.py CLM-003 --period 2025-07-01 2025-10-01 --grain month --allow-draft
 ```

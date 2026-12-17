@@ -1,0 +1,139 @@
+# Semantic model of the claims star on Synapse serverless (database claims_gold, schema semantic).
+# The 11 views consumers read instead of gold, their columns and the only join paths the metric compiler may use.
+# Columns and types were read from the live views on 2026-12-17; /build-star owns this file after each rebuild.
+# Every key uses -1 as the Unknown member, as in the star.
+schema: semantic
+platform: synapse_serverless
+database: claims_gold
+
+views:
+  fact_claim:
+    grain: one row per claim
+    key: claim_sk
+    over: gold.claims_fact_claim
+    columns:
+      claim_sk: int
+      policy_sk: int
+      insured_party_sk: int
+      claimant_party_sk: int
+      adjuster_sk: int              # gold assigned_user_sk
+      group_sk: int                 # gold assigned_group_sk
+      catastrophe_sk: int           # -1 = not a catastrophe claim
+      loss_location_sk: int
+      loss_profile_sk: int
+      loss_date_key: int
+      reported_date_key: int
+      close_date_key: int
+      reopen_date_key: int
+      loss_date: date
+      reported_date: date
+      close_date: date              # latest close only
+      reopen_date: date             # latest reopen only
+      claim_count: int
+      is_closed: bit
+      is_reopened: bit
+      coverage_in_question: bit
+      days_to_close: int
+      report_lag_days: int
+
+  claim_status_change:
+    grain: one row per status change (derived from fact_claim, interim until a real status history is bound)
+    over: gold.claims_fact_claim
+    columns:
+      claim_sk: int
+      status: varchar               # open | closed (the source has no pending status)
+      effective_date: date
+      previous_status: varchar      # empty on the first (open) event
+      reason: varchar               # always empty in this star
+
+  dim_date:
+    grain: one row per day
+    key: full_date
+    over: gold.claims_dim_date
+    columns:
+      date_key: int
+      full_date: date
+      year: int
+      quarter_no: int
+      quarter_label: varchar
+      month_no: int
+      month_name: varchar
+      year_month: varchar
+      month_start: date
+      month_end: date
+      day_of_month: int
+      date_label: varchar
+
+  dim_claim:
+    grain: one row per claim
+    key: claim_sk
+    over: gold.claims_dim_claim
+    columns: {claim_sk: int, claim_number: varchar, source_system: varchar}
+
+  dim_policy:
+    grain: one row per policy
+    key: policy_sk
+    over: gold.claims_dim_policy
+    columns: {policy_sk: int, policy_number: varchar, policy_type_code: varchar, policy_status_code: varchar,
+              policy_effective_date: date, policy_expiration_date: date}
+
+  dim_party:
+    grain: one row per party (plays two roles on the fact, insured and claimant)
+    key: party_sk
+    over: gold.claims_dim_party
+    columns: {party_sk: int, party_type_code: varchar}
+
+  dim_adjuster:
+    grain: one row per user
+    key: adjuster_sk
+    over: gold.claims_dim_user
+    columns: {adjuster_sk: int, adjuster_name: varchar, department: varchar, job_title: varchar}
+
+  dim_group:
+    grain: one row per group
+    key: group_sk
+    over: gold.claims_dim_group
+    columns: {group_sk: int, group_name: varchar, group_type_code: varchar}
+
+  dim_catastrophe:
+    grain: one row per catastrophe
+    key: catastrophe_sk
+    over: gold.claims_dim_catastrophe
+    columns: {catastrophe_sk: int, catastrophe_number: varchar, catastrophe_name: varchar, catastrophe_type_code: varchar}
+
+  dim_loss_location:
+    grain: one row per location
+    key: loss_location_sk
+    over: gold.claims_dim_loss_location
+    columns: {loss_location_sk: int, county: varchar, state_code: varchar, country_code: varchar}
+
+  dim_loss_profile:
+    grain: one row per cause, type, line and state
+    key: loss_profile_sk
+    over: gold.claims_dim_loss_profile
+    columns: {loss_profile_sk: int, loss_cause_code: varchar, loss_type_code: varchar, lob_code: varchar,
+              state_code: varchar, profile_label: varchar}
+
+# The only joins the compiler may generate: many-to-one, from the left column to the right view's key.
+# A dimension with no path from the measure's view is refused.
+joins:
+  - {from: claim_status_change.claim_sk, to: fact_claim.claim_sk}
+  - {from: fact_claim.claim_sk, to: dim_claim.claim_sk}
+  - {from: fact_claim.policy_sk, to: dim_policy.policy_sk}
+  - {from: fact_claim.adjuster_sk, to: dim_adjuster.adjuster_sk}
+  - {from: fact_claim.group_sk, to: dim_group.group_sk}
+  - {from: fact_claim.catastrophe_sk, to: dim_catastrophe.catastrophe_sk}
+  - {from: fact_claim.loss_location_sk, to: dim_loss_location.loss_location_sk}
+  - {from: fact_claim.loss_profile_sk, to: dim_loss_profile.loss_profile_sk}
+  - {from: fact_claim.insured_party_sk, to: dim_party.party_sk, role: insured_party}
+  - {from: fact_claim.claimant_party_sk, to: dim_party.party_sk, role: claimant_party}
+
+# The calendar the compiler builds periods from (month, quarter and year boundaries).
+calendar:
+  view: dim_date
+  date: full_date
+  month_end: month_end
+  month_no: month_no
+  month_label: year_month
+  quarter_label: quarter_label
+  year: year

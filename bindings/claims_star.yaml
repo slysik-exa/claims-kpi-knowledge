@@ -1,0 +1,74 @@
+# Binding: the only file that knows this star. Maps each glossary term the bound KPIs use to a column of a
+# semantic view (semantic/model.yaml), this organization's parameter values and its source statuses.
+# Engineers write it; the Claims Operations SME approves it. A second organization writes its own binding only.
+binding: claims_star
+version: 0.1.0
+library_version: 0.4.0
+model: semantic/model.yaml
+
+# The KPIs this binding serves, with the SME review of their spec and binding: draft or approved.
+# A KPI is served only when this says approved AND its library status is approved.
+kpis:
+  CLM-001: draft
+  CLM-002: draft
+  CLM-003: draft
+  CLM-004: draft
+  CLM-008A: draft
+  CLM-008B: draft
+  CLM-009A: draft
+  CLM-009B: draft
+  CLM-010: draft
+  CLM-020A: draft
+  CLM-020B: draft
+  CLM-024: draft
+
+terms:
+  claim:                                semantic.fact_claim
+  claim.id:                             semantic.fact_claim.claim_sk
+  claim.reported_date:                  semantic.fact_claim.reported_date
+  claim.catastrophe:                    {column: semantic.fact_claim.catastrophe_sk, empty: -1}   # -1 = no catastrophe
+  claim.assigned_adjuster:              semantic.fact_claim.adjuster_sk
+  claim.assigned_adjuster_group:        semantic.fact_claim.group_sk
+  claim.line_of_business:               semantic.dim_loss_profile.lob_code
+  user.name:                            semantic.dim_adjuster.adjuster_name
+  user_group.name:                      semantic.dim_group.group_name
+  catastrophe.name:                     semantic.dim_catastrophe.catastrophe_name
+  catastrophe.type:                     semantic.dim_catastrophe.catastrophe_type_code
+  claim_status_change:                  semantic.claim_status_change    # derived, interim (see below)
+  claim_status_change.claim:            semantic.claim_status_change.claim_sk
+  claim_status_change.status:           semantic.claim_status_change.status
+  claim_status_change.effective_date:   semantic.claim_status_change.effective_date
+  claim_status_change.previous_status:  semantic.claim_status_change.previous_status
+
+# Terms with no source in this star; a KPI that requires one is refused, naming it.
+unbound:
+  claim.client: the star has no client or account
+  claim_status_change.reason: the derived status history has no reasons
+
+# Bound terms whose source is a stand-in; every result that uses them says so.
+interim:
+  claim_status_change: >-
+    Derived from each claim's reported, latest close and latest reopen dates. A claim closed twice keeps only its
+    latest close, and no claim is ever pending. Replace when a real status history is bound.
+
+status_map:                 # source status: library status
+  open: open
+  closed: closed            # the source has no pending status yet
+
+# Library dimensions a request may group or filter by, each as the term it shows.
+dimensions:
+  adjuster: user.name
+  adjuster_group: user_group.name
+  line_of_business: claim.line_of_business
+  catastrophe: catastrophe.name
+
+# Library time dimensions and the calendar grains each allows. week and fiscal_period are not bound.
+grains:
+  month: [month, quarter, year]               # period KPIs: one row per calendar period
+  month_end: [month_end, quarter_end, year_end]   # as-of KPIs: one snapshot on each period's last day
+
+parameters:                 # library defaults unless the SME approves a change
+  old_claim_days: 365
+  close_percentile: 0.9
+  age_band_edges: [30, 90, 180, 365, 730]
+  window_months: 0

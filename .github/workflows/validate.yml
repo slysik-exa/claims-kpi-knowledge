@@ -16,6 +16,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install PyYAML
+      - run: pip install PyYAML pytest
       - name: Validate YAML (schema, ids, versions, rule references, gold-only SQL)
         run: python scripts/kpi_index.py validate
+      - name: Metric compiler (every bound KPI at every grain matches its SQL snapshot; refusals; validator rules)
+        run: python -m pytest tests -q

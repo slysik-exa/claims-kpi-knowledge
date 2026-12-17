@@ -128,6 +128,23 @@ def worktree(repo: Path = REPO) -> tuple[dict, dict[str, dict]]:
     return meta, files
 
 
+def metric_layer(use_worktree: bool, repo: Path = REPO):
+    """The metric layer (library, metric specs, binding, model; see metric_compiler.py) at HEAD or on disk."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import metric_compiler as M
+    sha = git("rev-parse", "HEAD", repo=repo).strip()
+
+    def read(path: str) -> str | None:
+        if use_worktree:
+            f = repo / path
+            return f.read_text(encoding="utf-8") if f.exists() else None
+        try:
+            return git("show", f"{sha}:{path}", repo=repo)
+        except subprocess.CalledProcessError:
+            return None
+    return M, M.load_layer(read, commit=sha)
+
+
 # ------------------------------------------------------------------ validate
 def validate(files: dict[str, dict]) -> list[str]:
     errors, seen = [], {}
@@ -751,6 +768,11 @@ def main() -> None:
 
     meta, files = worktree() if args.worktree else head()
     errors = validate(files)
+    M, layer = metric_layer(args.worktree)
+    try:                      # the 4 metric layer rules: library, specs, binding, time kinds
+        errors += M.validate_layer(layer)
+    except Exception as e:  # malformed input the rules did not foresee: report it, do not crash the check
+        errors.append(f"metric layer checks stopped on malformed input: {type(e).__name__}: {e}")
     if errors:
         _summary(["### KPI knowledge validation failed", ""] + [f"- {e}" for e in errors])
         sys.exit(1)
@@ -764,6 +786,10 @@ def main() -> None:
         c = {k: v for k, v in counts(for_index(docs, index)).items() if v}
         lines.append(f"- `{index}`: {len(for_index(docs, index))} documents: "
                      + ", ".join(f"{v} {k.replace('_', ' ')}" for k, v in c.items()))
+    if layer and not errors:
+        cov = M.coverage(layer)
+        lines.append(f"- metric layer: library {layer['library'].get('version')}, {cov['library']} KPIs, "
+                     f"{cov['specs']} with a metric spec, {cov['bound']} bound to {layer['binding'].get('binding')}")
     lines.append("")
     if args.command == "validate":
         lines += ["| File | Id | Version | Status |", "|---|---|---|---|"]

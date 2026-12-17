@@ -1,0 +1,59 @@
+# Metric specs: each library KPI's math_formula restated in a fixed structure the metric compiler can read.
+# Generic: glossary terms only, never tables or columns (the binding maps terms to this star). Engineers write it;
+# the Claims Operations SME approves each spec against the KPI's formula in library/insurance_kpi_library.yaml.
+#
+# Measures (named once, shared by KPIs):
+#   count: <entity>, date: <term>   events whose date falls in the period P (period measure)
+#     status / previous_status       library statuses the change must have (claim_status_change only)
+#     not_empty: <term>              the term must have a value
+#   count: claim, open_at: t         Open(c, t) at the as-of date t: rules.claim_open_at_t (as-of measure)
+#     older_than: <parameter>        and t - claim.reported_date (days) above the parameter
+#   days_from: <term>, events: <m>   per event of measure m: days from the term to the event's date (period measure)
+#
+# KPI types: count (measure), ratio (numerator / sum of denominator measures x scale, empty when the denominator
+# is 0), percentile (measure, p as a number or a parameter), banded_count (as-of measure counted per band of age).
+# time: period (P, half-open) or as_of (t). by: dimensions the KPI is always grouped by.
+library: library/insurance_kpi_library.yaml
+library_version: 0.4.0
+version: 0.1.0
+
+# Terms the library's shared rules use but its glossary does not list.
+derived_terms:
+  claim_status_change.previous_status: Status of the claim's previous status change (rules.reopen_event).
+
+measures:
+  new_claims:         {count: claim, date: claim.reported_date}
+  catastrophe_claims: {count: claim, date: claim.reported_date, not_empty: claim.catastrophe}
+  close_events:       {count: claim_status_change, date: claim_status_change.effective_date, status: [closed]}
+  reopen_events:      {count: claim_status_change, date: claim_status_change.effective_date, status: [open, pending],
+                       previous_status: [closed]}
+  open_claims:        {count: claim, open_at: t}
+  old_open_claims:    {count: claim, open_at: t, older_than: old_claim_days}
+  days_to_close:      {days_from: claim.reported_date, events: close_events}
+
+kpis:
+  CLM-001:   # Open Claims(t) = Σ claims 1[ Open(c, t) ]
+    {type: count, time: as_of, measure: open_claims}
+  CLM-002:   # New Claims(P) = Σ claims 1[ period_start ≤ reported_date < period_end ]
+    {type: count, time: period, measure: new_claims}
+  CLM-003:   # Closed(P) ÷ ( New Claims(P) + Reopened(P) ) × 100
+    {type: ratio, time: period, numerator: close_events, denominator: [new_claims, reopen_events], scale: 100}
+  CLM-004:   # Caseload(a, t) = Σ claims 1[ Open(c, t) AND assigned_adjuster = a ]
+    {type: count, time: as_of, measure: open_claims, by: [adjuster]}
+  CLM-008A:  # median(d_e), d_e = effective_date_e − reported_date for each close event in P
+    {type: percentile, time: period, measure: days_to_close, p: 0.5}
+  CLM-008B:  # percentile(d_e, close_percentile)
+    {type: percentile, time: period, measure: days_to_close, p: close_percentile}
+  CLM-009A:  # Count(band) = Σ open claims 1[ t − reported_date in band ], bands from age_band_edges
+    {type: banded_count, time: as_of, measure: open_claims, bands: age_band_edges}
+  CLM-009B:  # count( Open(c, t) AND Age > old_claim_days ) ÷ Open Claims(t) × 100
+    {type: ratio, time: as_of, numerator: old_open_claims, denominator: [open_claims], scale: 100}
+  CLM-010:   # Reopened(W) ÷ Closed(W) × 100, W = P or the trailing window_months ending at period_end
+    {type: ratio, time: period, numerator: reopen_events, denominator: [close_events], scale: 100,
+     window_months: window_months}
+  CLM-020A:  # Σ claims 1[ reported_date in P AND catastrophe is not empty ]
+    {type: count, time: period, measure: catastrophe_claims}
+  CLM-020B:  # Cat Claims(P) ÷ New Claims(P) × 100
+    {type: ratio, time: period, numerator: catastrophe_claims, denominator: [new_claims], scale: 100}
+  CLM-024:   # count( close events with effective_date in P )
+    {type: count, time: period, measure: close_events}

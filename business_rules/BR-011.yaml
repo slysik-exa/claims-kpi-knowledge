@@ -1,0 +1,13 @@
+id: BR-011
+title: "Diaries are activities with a due date"
+version: 0.1.0
+status: draft
+owner: Claims data governance (to be named)
+rule: "Diary tasks are rows of gold.claims_fact_activity (one row per activity). Due date is target_date; completion is close_date. A diary is overdue at an as-of date when it is open then (close_date IS NULL OR close_date > as_of) and target_date < as_of. For compliance, tasks due in the period count in the denominator; only those closed on or before target_date count as compliant. Per-user processing uses close_user_sk (the user who closed the task), not the assigned user."
+keywords:
+- diary
+- activity
+- task
+- overdue
+- compliance
+- due date

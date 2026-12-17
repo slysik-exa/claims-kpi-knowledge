@@ -1,0 +1,37 @@
+id: SLD-017
+name: Claim Processing Activity
+version: 0.1.0
+status: draft
+subject_area: claims
+owner: Claims Operations SME (to be named)
+kind: period
+unit: count
+definition: Diary tasks completed in the period; broken down per user who closed them.
+formula: "count of activities with close_date in [period_start, period_end); per user: group by close_user_sk"
+synonyms:
+- tasks completed
+- processing activity
+- work completed per user
+- productivity
+business_rules:
+- BR-001
+- BR-005
+- BR-009
+- BR-011
+parameters:
+- period_start
+- period_end
+dimensions:
+- user
+- month
+source: Slide_KPIs_Final_17.xlsx (client KPI list, final 17)
+sql_reference: |
+  SELECT COUNT(*) AS tasks_completed
+  FROM gold.claims_fact_activity a
+  WHERE a.close_date >= @period_start AND a.close_date < @period_end;
+certified:
+  object: gold.claims_fn_kpi_period
+  column: tasks_completed
+  metric_view: gold.claims_mv_kpi_period
+  dax_measure: Tasks Completed
+open_question: "Gold table gold.claims_fact_activity is not built yet; this KPI cannot be answered until the star is extended and gold.claims_fn_kpi_period has the column tasks_completed. The certified value is the period total; the per-user view groups by close_user_sk and shows claims_dim_user.user_name. Canonical silver has no close user, so the Synapse star cannot support the per-user view yet."

@@ -1,0 +1,38 @@
+id: SLD-014
+name: Diary Compliance Rate
+version: 0.1.0
+status: draft
+subject_area: claims
+owner: Claims Operations SME (to be named)
+kind: period
+unit: percent
+definition: Diary tasks completed on or before their due date, as a share of tasks due in the period.
+formula: "count(target_date in P AND close_date <= target_date) / count(target_date in P) x 100"
+synonyms:
+- diary compliance
+- on-time diaries
+- task compliance
+- SLA compliance on diaries
+business_rules:
+- BR-001
+- BR-005
+- BR-006
+- BR-011
+parameters:
+- period_start
+- period_end
+dimensions:
+- month
+- adjuster
+source: Slide_KPIs_Final_17.xlsx (client KPI list, final 17)
+sql_reference: |
+  SELECT SUM(CASE WHEN a.close_date <= a.target_date THEN 1 ELSE 0 END) * 100.0
+         / NULLIF(COUNT(*), 0) AS diary_compliance_pct
+  FROM gold.claims_fact_activity a
+  WHERE a.target_date >= @period_start AND a.target_date < @period_end;
+certified:
+  object: gold.claims_fn_kpi_period
+  column: diary_compliance_pct
+  metric_view: gold.claims_mv_kpi_period
+  dax_measure: Diary Compliance %
+open_question: "Gold table gold.claims_fact_activity is not built yet; this KPI cannot be answered until the star is extended and gold.claims_fn_kpi_period has the column diary_compliance_pct. Tasks due in the period and still open count as not compliant (in the denominator only). Confirm with the client."

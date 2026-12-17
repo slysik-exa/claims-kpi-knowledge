@@ -1,0 +1,13 @@
+id: BR-010
+title: "Legal matters: count distinct claims"
+version: 0.1.0
+status: draft
+owner: Claims data governance (to be named)
+rule: "A claim can have several legal matters. Matter KPIs (pending trial, mediation, hearing) count DISTINCT claim_sk on gold.claims_fact_matter, never matter rows. A matter is open at an as-of date when close_date IS NULL OR close_date > as_of; an event is pending when its date is strictly after the as-of date."
+keywords:
+- matter
+- litigation
+- trial
+- mediation
+- hearing
+- distinct claims
